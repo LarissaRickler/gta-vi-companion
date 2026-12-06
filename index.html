@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#191321"><title>GTA VI Companion</title><link rel="manifest" href="/manifest.webmanifest"><style>
+:root{color-scheme:dark;font:15px system-ui;color:#f5eefa;background:#191321}*{box-sizing:border-box}body{max-width:780px;margin:auto;padding:16px 16px 90px}h1{color:#ffabd0;font-size:27px;margin:5px 0}h2{font-size:19px}small,.muted{color:#c3b4cf}.sub{color:#ffbad7}button,input,select,textarea{font:inherit;border:1px solid #55435e;color:inherit;background:#30253c;border-radius:10px;padding:11px;max-width:100%}button{cursor:pointer}button.primary{background:#ffabd0;color:#231429;font-weight:700;border:0}nav{display:flex;gap:7px;overflow:auto;padding:14px 0;position:sticky;top:0;background:#191321;z-index:5}nav button{flex-shrink:0}nav button.on{border-color:#ffabd0;color:#ffabd0}section,article{background:#261d32;padding:14px;margin:10px 0;border-radius:13px;border:1px solid #473653}article{padding:12px}.row{display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}.muted{font-size:13px}.warn{color:#ffd08c}.ok{color:#9fe7bd}.tag{display:inline-block;padding:4px 8px;border-radius:7px;background:#42324b;font-size:12px;margin:3px 4px 3px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.grid button{text-align:left;min-height:75px}label.field{display:block;margin:10px 0}label.field>*{display:block;width:100%;margin-top:5px}textarea{width:100%;min-height:70px}input[type=checkbox]{accent-color:#ffabd0}.bar{height:6px;border-radius:8px;background:#4b3956;overflow:hidden}.bar>div{height:100%;background:#ffabd0}.photo{max-width:110px;max-height:90px;object-fit:cover;border-radius:9px}a{color:#ffb5d5}
+</style></head><body>
+<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v0.6 GitHub</small></div></header>
+<nav id="nav"></nav><main id="root"></main>
+<script>
+"use strict";
+const categories=["Fahrzeuge","Waffen & Ausrüstung","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Kleidung","Outfits","Frisuren & Bärte","Schmuck & Accessoires","Hauptmissionen","Nebenmissionen","Optionale Aufträge","Sammelobjekte","Tresore & Hinweise","Aktivitäten","Trophäen","Immobilien","Tiere"];
+const statuses=["Offen","Entdeckt","Besessen","Erledigt","Verkauft","Verpasst"];
+const riskLevels=["Unbekannt","Wiederbeschaffbar","Vermutlich wiederbeschaffbar","Selten","Einmalig","Verpassbar"];
+const seed=[
+{id:"mud",name:"Mud Crasher Rancher",cat:"Fahrzeuge",risk:"Unbekannt",status:"Offen",chapter:0,cls:"Pickup",notes:"Wiederbeschaffbarkeit nicht bestätigt. Vor einem Verkauf recherchieren.",source:"",person:"Beide"},
+{id:"scooter",name:"Shirleys Scooter-Auftrag",cat:"Optionale Aufträge",risk:"Unbekannt",status:"Offen",chapter:1,notes:"Als persönliche Erinnerung vorgemerkt. Frist und Spielinformationen müssen verifiziert werden.",person:"Jason"},
+{id:"donnie",name:"Donnies Trailer durchsuchen",cat:"Tresore & Hinweise",risk:"Unbekannt",status:"Offen",chapter:1,notes:"Vor dem Verlassen auf optionale Hinweise und Gegenstände achten. Details nicht abschließend verifiziert.",person:"Beide"}
+];
+const base={slots:{"Spielstand 1":{chapter:1,spoilers:true,items:seed,goals:categories}},active:"Spielstand 1"};
+let db;try{db=JSON.parse(localStorage.getItem("gta-vi-companion-v06"))||base;if(!db.slots||!db.active)db=structuredClone(base)}catch{db=structuredClone(base)}
+let tab="home",q="",category="",statusFilter="",personFilter="",editing=null,photo="",notice="",history=[];
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slot=()=>db.slots[db.active];
+const safe=(i)=>!slot().spoilers||!i.chapter||Number(i.chapter)<=Number(slot().chapter);
+const completed=i=>["Besessen","Erledigt"].includes(i.status);
+const protectedItem=i=>["Einmalig","Verpassbar"].includes(i.risk);
+const shown=()=>slot().items.filter(safe);
+const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected ':'')+'value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+function save(){try{localStorage.setItem("gta-vi-companion-v06",JSON.stringify(db));notice="Gespeichert."}catch{notice="Speicher voll: Backup exportieren."}}
+function mutate(fn){history.push(JSON.stringify(db));if(history.length>20)history.shift();fn();save();render()}
+function undo(){if(history.length){db=JSON.parse(history.pop());save();render()}}
+function edit(id){editing=slot().items.find(i=>i.id===id)||null;photo=editing?.photo||"";tab="edit";render()}
+function mark(id,value){mutate(()=>{const i=slot().items.find(x=>x.id===id);if(i)i.status=value})}
+function sale(id){const i=slot().items.find(x=>x.id===id);let msg="";if(i.risk==="Einmalig"||i.risk==="Verpassbar")msg="NICHT VERKAUFEN: als verpassbar/einmalig markiert.";else if(i.risk==="Unbekannt")msg="Wiederbeschaffbarkeit nicht bestätigt: vorsichtshalber behalten.";else if(i.risk==="Selten")msg="Seltene Variante: vor Verkauf Fundort prüfen.";else if(i.risk==="Vermutlich wiederbeschaffbar")msg="Respawn nicht sicher bestätigt: Risiko bleibt.";else msg="Als wiederbeschaffbar markiert. Bitte Quelle verifizieren.";if(i.score!==""&&i.score!=null&&Number(i.score)>=8)msg+=" Hohe Leistungsbewertung.";alert(msg)}
+function itemHtml(i){return '<article><div class="row"><b>'+esc(i.name)+'</b><button data-edit="'+esc(i.id)+'">Bearbeiten</button></div><small>'+esc(i.cat)+' · '+esc(i.person||"Unklar")+'</small><p><span class="tag '+(protectedItem(i)?"warn":"")+'">'+esc(i.risk)+'</span><span class="tag">'+esc(i.status)+'</span>'+(i.score?'<span class="tag">Wertung '+esc(i.score)+'/10</span>':"")+'</p>'+(i.notes?'<p class="muted">'+esc(i.notes)+'</p>':"")+(i.photo?.startsWith("data:image/")?'<img class="photo" src="'+esc(i.photo)+'">':"")+'<div class="row"><select data-status="'+esc(i.id)+'">'+options(statuses,i.status)+'</select>'+(i.cat==="Fahrzeuge"||i.cat==="Waffen & Ausrüstung"?'<button data-sale="'+esc(i.id)+'">Prüfen</button>':"")+'</div></article>'}
+function bindItems(){document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>edit(b.dataset.edit));document.querySelectorAll("[data-sale]").forEach(b=>b.onclick=()=>sale(b.dataset.sale));document.querySelectorAll("[data-status]").forEach(b=>b.onchange=()=>mark(b.dataset.status,b.value))}
+function render(){
+$("nav").innerHTML=[["home","Übersicht"],["items","Sammlung"],["warn","Warnungen"],["story","Story-Check"],["edit","+ Fund"],["settings","Einstellungen"]].map(([t,n])=>'<button class="'+(tab===t?"on":"")+'" data-tab="'+t+'">'+n+'</button>').join("");
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab==="edit"){editing=null;photo=""}notice="";render()});
+const data=slot(), items=shown(), done=items.filter(completed).length;
+let html=notice?'<p class="ok">'+esc(notice)+'</p>':"";
+if(tab==="home"){
+html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kapitel '+data.chapter+'</small></div><h2>'+done+' / '+items.length+' erfasste Einträge</h2><div class="bar"><div style="width:'+(items.length?done/items.length*100:0)+'%"></div></div><p class="muted">Nur dein erfasster Katalog, nicht der offizielle Spiel-Fortschritt.</p></section>';
+html+='<section><h2 class="warn">⚠ '+items.filter(i=>protectedItem(i)&&!completed(i)).length+' offene markierte Risiken</h2><button class="primary" data-go="warn">Risiken prüfen</button></section><div class="grid">'+categories.map(c=>{const a=items.filter(i=>i.cat===c);return '<button data-category="'+esc(c)+'">'+esc(c)+'<br><small>'+a.filter(completed).length+' / '+a.length+' erfasst</small></button>'}).join("")+'</div>';
+}else if(tab==="items"||tab==="warn"){
+html+='<section><input id="q" style="width:100%" placeholder="Namen suchen…" value="'+esc(q)+'"><div class="row"><select id="category"><option value="">Alle Kategorien</option>'+options(categories,category)+'</select><select id="filter"><option value="">Alle Zustände</option>'+options(statuses,statusFilter)+'</select><select id="person"><option value="">Alle Charaktere</option>'+options(["Jason","Lucia","Beide","Unklar"],personFilter)+'</select></div></section><div id="results"></div>';
+}else if(tab==="story"){
+const open=data.items.filter(i=>safe(i)&&i.chapter&&i.chapter<=data.chapter&&!completed(i)&&i.risk!=="Wiederbeschaffbar");
+html+='<section><h2>Vor der nächsten Mission prüfen</h2><p>Kapitel '+data.chapter+' · '+open.length+' offene oder ungeklärte Einträge</p><p class="muted">Warnungen beruhen auf erfassten Einträgen. Fehlende Einträge und unbekannte Fristen werden nicht erkannt.</p><button class="primary" id="advance">Nächstes Kapitel</button></section>'+open.map(itemHtml).join("");
+}else if(tab==="edit"){
+const i=editing||{name:"",cat:category||"Fahrzeuge",status:"Entdeckt",risk:"Unbekannt",chapter:data.chapter,person:"Beide",notes:"",cls:"",score:"",source:""};
+html+='<section><h2>'+(editing?"Eintrag bearbeiten":"Fund hinzufügen")+'</h2><form id="form"><label class="field">Name<input required name="name" value="'+esc(i.name)+'"></label><label class="field">Kategorie<select name="cat">'+options(categories,i.cat)+'</select></label><label class="field">Charakter<select name="person">'+options(["Jason","Lucia","Beide","Unklar"],i.person)+'</select></label><label class="field">Status<select name="status">'+options(statuses,i.status)+'</select></label><label class="field">Verlust-/Respawn-Risiko<select name="risk">'+options(riskLevels,i.risk)+'</select></label><label class="field">Kapitel (0 = unbekannt)<input name="chapter" type="number" min="0" value="'+Number(i.chapter||0)+'"></label><label class="field">Fahrzeug-/Waffenklasse<input name="cls" value="'+esc(i.cls)+'"></label><label class="field">Bewertung 0–10 (optional)<input name="score" type="number" min="0" max="10" step=".1" value="'+esc(i.score)+'"></label><label class="field">Hinweis, Fundort oder Frist<textarea name="notes">'+esc(i.notes)+'</textarea></label><label class="field">Quelle<input name="source" value="'+esc(i.source)+'"></label><label class="field">Foto aufnehmen<input type="file" id="photo" accept="image/*" capture="environment"></label><div id="preview">'+(photo?"Foto vorhanden":"")+'</div><button class="primary" type="submit">Speichern</button> '+(editing?'<button id="delete" type="button">Löschen</button>':"")+'</form></section>';
+}else if(tab==="settings"){
+html+='<section><h2>Spielstände</h2><select id="slot">'+options(Object.keys(db.slots),db.active)+'</select> <input id="newslot" placeholder="Neuer Spielstand" style="max-width:170px"> <button id="create">Anlegen</button></section><section><h2>Spoilerschutz</h2><label>Aktuelles Kapitel <input id="chapter" type="number" min="1" value="'+data.chapter+'"></label><p><label><input id="spoilers" type="checkbox" '+(data.spoilers?"checked":"")+'> Spätere Kapitel ausblenden</label></p></section><section><h2>Datensicherung</h2><button id="export">JSON exportieren</button><label class="field">Backup importieren<input id="import" type="file" accept=".json,application/json"></label><button id="undo">Letzte Änderung rückgängig</button><p class="muted">Speicherung nur im Browser auf diesem Gerät. Neue Website-Adresse = anderer Speicher. Regelmäßig Backup exportieren.</p></section><section><p class="warn">Wichtig: Dieser Katalog ist unvollständig; Risikomarkierungen sind keine Garantie für sichere Verkäufe. Keine PS5-Synchronisierung und keine automatische Fotoerkennung.</p></section>';
+}
+$("root").innerHTML=html;document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{category=b.dataset.category;tab="items";render()});document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});
+if(tab==="items"||tab==="warn"){
+const results=()=>{$("results").innerHTML=items.filter(i=>(tab!=="warn"||i.risk!=="Wiederbeschaffbar")&&(!category||i.cat===category)&&(!statusFilter||i.status===statusFilter)&&(!personFilter||i.person===personFilter||i.person==="Beide")&&i.name.toLowerCase().includes(q.toLowerCase())).map(itemHtml).join("")||'<p class="muted">Keine Treffer.</p>';bindItems()};
+$("q").oninput=e=>{q=e.target.value;results()};$("category").onchange=e=>{category=e.target.value;results()};$("filter").onchange=e=>{statusFilter=e.target.value;results()};$("person").onchange=e=>{personFilter=e.target.value;results()};results();
+}
+if(tab==="story"){$("advance").onclick=()=>{if(confirm("Vor Kapitelwechsel offene Inhalte prüfen. Fortfahren?"))mutate(()=>data.chapter++)};bindItems()}
+if(tab==="edit"){
+$("photo").onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const scale=Math.min(1,640/Math.max(image.width,image.height));const canvas=document.createElement("canvas");canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);photo=canvas.toDataURL("image/jpeg",.65);$("preview").textContent="Foto bereit"};image.src=reader.result};reader.readAsDataURL(file)};
+$("form").onsubmit=e=>{e.preventDefault();const record=Object.fromEntries(new FormData(e.target));record.id=editing?.id||("user-"+Date.now()+"-"+Math.random().toString(36).slice(2,7));record.chapter=Number(record.chapter);record.photo=photo;mutate(()=>{data.items=data.items.filter(x=>x.id!==record.id);data.items.push(record)});tab="items";render()};
+if($("delete"))$("delete").onclick=()=>{if(confirm("Eintrag wirklich löschen?")){mutate(()=>data.items=data.items.filter(x=>x.id!==editing.id));tab="items";render()}}
+}
+if(tab==="settings"){
+$("slot").onchange=e=>{db.active=e.target.value;save();render()};
+$("create").onclick=()=>{const name=$("newslot").value.trim();if(!name||Object.hasOwn(db.slots,name)||["__proto__","constructor","prototype"].includes(name))return alert("Anderen Namen wählen.");mutate(()=>{db.slots[name]={chapter:1,spoilers:true,items:structuredClone(seed),goals:categories};db.active=name})};
+$("chapter").onchange=e=>mutate(()=>data.chapter=Math.max(1,Number(e.target.value)||1));
+$("spoilers").onchange=e=>mutate(()=>data.spoilers=e.target.checked);
+$("export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="gta-companion-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+$("import").onchange=async e=>{try{const imported=JSON.parse(await e.target.files[0].text());let replacement;if(imported.slots&&imported.active&&imported.slots[imported.active]?.items)replacement=imported;else if(Array.isArray(imported.items))replacement={slots:{"Importiert":imported},active:"Importiert"};else throw Error();if(!Object.values(replacement.slots).every(s=>Array.isArray(s.items)&&s.items.every(i=>typeof i.id==="string"&&typeof i.name==="string"&&categories.includes(i.cat))))throw Error();if(confirm("Aktuelle Daten durch Backup ersetzen?"))mutate(()=>db=replacement)}catch{alert("Ungültiges Backup")}};
+$("undo").onclick=undo;
+}
+}
+render();if("serviceWorker"in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+</script></body></html>
