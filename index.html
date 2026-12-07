@@ -68,7 +68,7 @@ function setCollectionStatus(i,next){
  mutate(()=>{
   const rows=slot().items;
   const k=foldName(i.name)+"::"+i.cat;
-  let old=rows.find(x=>x.sourceId===i.sourceId||x.sourceId===i.id)||rows.find(x=>foldName(x.name)+"::"+x.cat===k);
+  let old=rows.find(x=>x.sourceId===i.sourceId||x.sourceId===i.id)||rows.find(x=>foldName(x.name)+"::"+visibleCategory(x)===k);
   if(old){old.status=next;old.lastSeenAt=new Date().toISOString();if(!old.sourceId&&i.fromCatalog)old.sourceId=i.sourceId||i.id}
   else if(next!=="Offen"){rows.push({id:"owned-"+(i.sourceId||i.id),sourceId:i.sourceId||i.id,name:i.name,cat:i.cat,cls:i.cls||"",person:i.person||"Beide",risk:i.risk||"Unbekannt",status:next,chapter:0,notes:i.notes||i.location||"",source:i.source_kind||"Katalog",lastSeenAt:new Date().toISOString()})}
  });
