@@ -7,7 +7,7 @@
 <nav id="nav"></nav><main id="root"></main>
 <script>
 "use strict";
-const categories=["Fahrzeuge","Waffen & Ausrüstung","Fahrzeugmods","Verpassbare Inhalte","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Kleidung","Outfits","Frisuren & Bärte","Schmuck & Accessoires","Hauptmissionen","Nebenmissionen","Optionale Aufträge","Sammelobjekte","Tresore & Hinweise","Aktivitäten","Trophäen","Immobilien","Tiere"];
+const categories=["Fahrzeuge","Waffen & Ausrüstung","Fahrzeugmods","Verpassbare Inhalte","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Kleidung","Outfits","Frisuren & Bärte","Schmuck & Accessoires","Hauptmissionen","Nebenmissionen","Optionale Aufträge","Sammelobjekte","Tresore & Hinweise","Aktivitäten","Trophäen","Immobilien","Tiere","Geschäfte","Radio & Musik"];
 const statuses=["Offen","Entdeckt","Besessen","Erledigt","Verkauft","Verpasst"];
 const visibleCategories=categories.filter(c=>c!=="Tresore & Hinweise");
 const riskLevels=["Unbekannt","Wiederbeschaffbar","Vermutlich wiederbeschaffbar","Selten","Einmalig","Verpassbar"];
@@ -229,6 +229,55 @@ sourceCatalogs.town=cached?.items||[];refreshExternal();externalUpdated=cached?.
 }
 if(["catalog","settings","home","items"].includes(tab))render();
 }
+const gangSets=[{path:"vehicles",cat:"Fahrzeuge"},{path:"weapons",cat:"Waffen & Ausrüstung"},{path:"stores",cat:"Geschäfte"},{path:"animals",cat:"Tiere"},{path:"radio",cat:"Radio & Musik"}];
+let gangBusy=false,gangStatus="Noch nicht synchronisiert";
+function normalizeGang(envelope,set){
+ const raw=envelope?.payload??envelope;
+ const fields=Array.isArray(raw?.columns)?raw.columns.map(col=>typeof col==="string"?col:col?.name||""):[];
+ let rows=Array.isArray(raw)?raw:raw?.rows||raw?.data||raw?.items||raw?.records||[];
+ if(!Array.isArray(rows))return [];
+ return rows.map((r,j)=>{
+  if(Array.isArray(r))r=Object.fromEntries(r.map((v,k)=>[fields[k]||("column_"+k),v]));
+  if(!r||typeof r!=="object")return null;
+  let name=String(r.name||r.title||r.label||"").trim();
+  if(set.path==="radio")name=[r.artist,r.title].filter(Boolean).join(" – ");
+  if(!name)return null;
+  const cat=set.cat;
+  const id="gang-"+set.path+"-"+String(r.id||j).replace(/[^a-z0-9_-]/gi,"-").slice(0,70);
+  const cls=String(r.kind||r.type||r.vehicle_class||r.weapon_class||r.group||r.station||"").slice(0,90);
+  const maker=String(r.make||r.brand||r.manufacturer||"").slice(0,90);
+  const page=String(r.page||"");
+  const url=/^https:\/\//.test(page)?page:page.startsWith("/")?"https://gta6gang.com"+page:"https://gta6gang.com/pages/gta6-open-data.html";
+  return {id,name,cat,cls,maker,url,source_kind:"gta6gang_cc",source_url:"https://gta6gang.com/pages/gta6-open-data.html",source_attribution:String(r.source||""),risk:"Unbekannt",notes:"GTA6Gang-Datensatz; Eintrag stammt aus dokumentierten öffentlichen Quellen, individuelle Verfügbarkeit nicht bestätigt."};
+ }).filter(Boolean);
+}
+async function loadGang(force=false){
+ if(gangBusy)return;
+ let cache=null;try{cache=JSON.parse(localStorage.getItem("gta-vi-gang-cache-v1")||"null")}catch{}
+ if(!force&&cache&&Date.now()-cache.time<24*3600000&&Array.isArray(cache.items)){
+  sourceCatalogs.gang=cache.items;refreshExternal();gangStatus="GTA6Gang (Cache): "+sourceCatalogs.gang.length+" Einträge";if(["home","items","catalog","settings"].includes(tab))render();return;
+ }
+ gangBusy=true;gangStatus="GTA6Gang-Daten werden geladen …";
+ const responses=await Promise.all(gangSets.map(async set=>{
+  try{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),17000);
+   let response;try{response=await fetch("/.netlify/functions/catalog?provider=gang&set="+set.path,{signal:controller.signal,cache:"no-cache"})}finally{clearTimeout(timeout)}
+   if(!response.ok)throw Error("HTTP "+response.status);
+   const payload=await response.json(),items=normalizeGang(payload,set);
+   if(!items.length)throw Error("Kein auswertbares JSON");
+   return {items};
+  }catch(e){return {error:set.path+": "+String(e.message||e)}}
+ }));
+ gangBusy=false;
+ const valid=responses.flatMap(r=>r.items||[]);
+ const failed=responses.filter(r=>r.error).map(r=>r.error);
+ sourceCatalogs.gang=valid.length?valid:cache?.items||[];
+ refreshExternal();
+ gangStatus=valid.length?"GTA6Gang: "+valid.length+" Einträge"+(failed.length?" · "+failed.length+" Teilfehler":""):
+  "GTA6Gang nicht erreichbar"+(failed.length?" ("+failed.slice(0,2).join("; ")+")":"");
+ if(valid.length)try{localStorage.setItem("gta-vi-gang-cache-v1",JSON.stringify({time:Date.now(),items:valid}))}catch{gangStatus+=" · Cache voll"}
+ if(["home","items","catalog","settings"].includes(tab))render();
+}
 const atlasSets=[
  {path:"missions",cat:"Hauptmissionen"},{path:"collectibles",cat:"Sammelobjekte"},
  {path:"completion",cat:"Aktivitäten"},{path:"trophies",cat:"Trophäen"},
@@ -378,7 +427,7 @@ html+='<section><h2>Vor der nächsten Mission prüfen</h2><p>Kapitel '+data.chap
 const i=editing||{name:"",cat:category||"Fahrzeuge",status:"Entdeckt",risk:"Unbekannt",chapter:data.chapter,person:"Beide",notes:"",cls:"",score:"",source:""};
 html+='<section><h2>'+(editing?"Eintrag bearbeiten":"Fund hinzufügen")+'</h2><form id="form"><label class="field">Name<input required name="name" value="'+esc(i.name)+'"></label><label class="field">Kategorie<select name="cat">'+options(categories,i.cat)+'</select></label><label class="field">Charakter<select name="person">'+options(["Jason","Lucia","Beide","Unklar"],i.person)+'</select></label><label class="field">Status<select name="status">'+options(statuses,i.status)+'</select></label><label class="field">Verlust-/Respawn-Risiko<select name="risk">'+options(riskLevels,i.risk)+'</select></label><label class="field">Kapitel (0 = unbekannt)<input name="chapter" type="number" min="0" value="'+Number(i.chapter||0)+'"></label><label class="field">Fahrzeug-/Waffenklasse<input name="cls" value="'+esc(i.cls)+'"></label><label class="field">Bewertung 0–10 (optional)<input name="score" type="number" min="0" max="10" step=".1" value="'+esc(i.score)+'"></label><label class="field">Hinweis, Fundort oder Frist<textarea name="notes">'+esc(i.notes)+'</textarea></label><label class="field">Quelle<input name="source" value="'+esc(i.source)+'"></label><label class="field">Foto aufnehmen<input type="file" id="photo" accept="image/*" capture="environment"></label><div id="preview">'+(photo?"Foto vorhanden":"")+'</div><button class="primary" type="submit">Speichern</button> '+(editing?'<button id="delete" type="button">Löschen</button>':"")+'</form></section>';
 }else if(tab==="settings"){
-html+='<section><h2>Spielstände</h2><select id="slot">'+options(Object.keys(db.slots),db.active)+'</select> <input id="newslot" placeholder="Neuer Spielstand" style="max-width:170px"> <button id="create">Anlegen</button></section><section><h2>Spoilerschutz</h2><label>Aktuelles Kapitel <input id="chapter" type="number" min="1" value="'+data.chapter+'"></label><p><label><input id="spoilers" type="checkbox" '+(data.spoilers?"checked":"")+'> Spätere Kapitel ausblenden</label></p></section><section><h2>GTA-Town-Datenquelle</h2><p class="muted">Öffentliche GTA-Town-JSON-Datensätze: Fahrzeuge, Waffen, Missionen, Trophäen, Herausforderungen und Sammelobjekte. Abruf ist experimentell und kann bei Browser-/CORS-Sperren fehlschlagen.</p><p class="muted">'+esc(externalStatus)+'</p><button id="syncTownSettings" class="primary" '+(externalFetching?'disabled':'')+'>↻ Daten online synchronisieren</button><p><a href="https://gtatown.com/creators/data" target="_blank" rel="noopener">Data: GTA Town · Quelle & Lizenz</a></p></section><section><h2>GTA Atlas – freie Daten</h2><p class="muted">Missionen, Sammelobjekte, Trophäen, Immobilien und weitere Daten werden beim Start automatisch geladen. '+esc(atlasStatus)+'</p><button id="syncAtlas" class="primary" '+(atlasBusy?'disabled':'')+'>↻ GTA Atlas aktualisieren</button><p><a href="https://atlasgta.com/data/" target="_blank" rel="noopener">Data: GTA Atlas (CC BY-SA 4.0)</a></p></section><section><h2>Datensicherung</h2><button id="export">JSON exportieren</button><label class="field">Backup importieren<input id="import" type="file" accept=".json,application/json"></label><button id="undo">Letzte Änderung rückgängig</button><p class="muted">Speicherung nur im Browser auf diesem Gerät. Neue Website-Adresse = anderer Speicher. Regelmäßig Backup exportieren.</p></section><section><p class="warn">Wichtig: Dieser Katalog ist unvollständig; Risikomarkierungen sind keine Garantie für sichere Verkäufe. Keine PS5-Synchronisierung und keine automatische Fotoerkennung.</p></section>';
+html+='<section><h2>Spielstände</h2><select id="slot">'+options(Object.keys(db.slots),db.active)+'</select> <input id="newslot" placeholder="Neuer Spielstand" style="max-width:170px"> <button id="create">Anlegen</button></section><section><h2>Spoilerschutz</h2><label>Aktuelles Kapitel <input id="chapter" type="number" min="1" value="'+data.chapter+'"></label><p><label><input id="spoilers" type="checkbox" '+(data.spoilers?"checked":"")+'> Spätere Kapitel ausblenden</label></p></section><section><h2>GTA-Town-Datenquelle</h2><p class="muted">Öffentliche GTA-Town-JSON-Datensätze: Fahrzeuge, Waffen, Missionen, Trophäen, Herausforderungen und Sammelobjekte. Abruf ist experimentell und kann bei Browser-/CORS-Sperren fehlschlagen.</p><p class="muted">'+esc(externalStatus)+'</p><button id="syncTownSettings" class="primary" '+(externalFetching?'disabled':'')+'>↻ Daten online synchronisieren</button><p><a href="https://gtatown.com/creators/data" target="_blank" rel="noopener">Data: GTA Town · Quelle & Lizenz</a></p></section><section><h2>GTA Atlas – freie Daten</h2><p class="muted">Missionen, Sammelobjekte, Trophäen, Immobilien und weitere Daten werden beim Start automatisch geladen. '+esc(atlasStatus)+'</p><button id="syncAtlas" class="primary" '+(atlasBusy?'disabled':'')+'>↻ GTA Atlas aktualisieren</button><p><a href="https://atlasgta.com/data/" target="_blank" rel="noopener">Data: GTA Atlas (CC BY-SA 4.0)</a></p></section><section><h2>GTA6Gang – offene JSON-Daten</h2><p class="muted">'+esc(gangStatus)+'</p><button id="syncGang" class="primary" '+(gangBusy?'disabled':'')+'>↻ GTA6Gang aktualisieren</button><p><a href="https://gta6gang.com/pages/gta6-open-data.html" target="_blank" rel="noopener">Data: GTA6Gang (CC BY 4.0)</a></p></section><section><h2>Datensicherung</h2><button id="export">JSON exportieren</button><label class="field">Backup importieren<input id="import" type="file" accept=".json,application/json"></label><button id="undo">Letzte Änderung rückgängig</button><p class="muted">Speicherung nur im Browser auf diesem Gerät. Neue Website-Adresse = anderer Speicher. Regelmäßig Backup exportieren.</p></section><section><p class="warn">Wichtig: Dieser Katalog ist unvollständig; Risikomarkierungen sind keine Garantie für sichere Verkäufe. Keine PS5-Synchronisierung und keine automatische Fotoerkennung.</p></section>';
 }
 $("root").innerHTML=html;document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{category=b.dataset.category;tab="items";render()});document.querySelectorAll("[data-catalog-category]").forEach(b=>b.onclick=()=>{resetBrowser(b.dataset.catalogCategory);tab="items";render()});document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});
 if(tab==="items"||tab==="catalog"){
@@ -430,6 +479,7 @@ if($("delete"))$("delete").onclick=()=>{if(confirm("Eintrag wirklich löschen?")
 if(tab==="settings"){
 if($("syncTownSettings"))$("syncTownSettings").onclick=()=>loadExternal(true);
 if($("syncAtlas"))$("syncAtlas").onclick=()=>loadAtlas(true);
+if($("syncGang"))$("syncGang").onclick=()=>loadGang(true);
 $("slot").onchange=e=>{db.active=e.target.value;save();render()};
 $("create").onclick=()=>{const name=$("newslot").value.trim();if(!name||Object.hasOwn(db.slots,name)||["__proto__","constructor","prototype"].includes(name))return alert("Anderen Namen wählen.");mutate(()=>{db.slots[name]={chapter:1,spoilers:true,items:structuredClone(seed),goals:categories};db.active=name})};
 $("chapter").onchange=e=>mutate(()=>data.chapter=Math.max(1,Number(e.target.value)||1));
