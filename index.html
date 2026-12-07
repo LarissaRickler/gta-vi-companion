@@ -3,7 +3,7 @@
 :root{color-scheme:dark;font:15px system-ui;color:#f5eefa;background:#191321}*{box-sizing:border-box}body{max-width:780px;margin:auto;padding:16px 16px 90px}h1{color:#ffabd0;font-size:27px;margin:5px 0}h2{font-size:19px}small,.muted{color:#c3b4cf}.sub{color:#ffbad7}button,input,select,textarea{font:inherit;border:1px solid #55435e;color:inherit;background:#30253c;border-radius:10px;padding:11px;max-width:100%}button{cursor:pointer}button.primary{background:#ffabd0;color:#231429;font-weight:700;border:0}nav{display:flex;gap:7px;overflow:auto;padding:14px 0;position:sticky;top:0;background:#191321;z-index:5}nav button{flex-shrink:0}nav button.on{border-color:#ffabd0;color:#ffabd0}section,article{background:#261d32;padding:14px;margin:10px 0;border-radius:13px;border:1px solid #473653}article{padding:12px}.row{display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}.muted{font-size:13px}.warn{color:#ffd08c}.ok{color:#9fe7bd}.tag{display:inline-block;padding:4px 8px;border-radius:7px;background:#42324b;font-size:12px;margin:3px 4px 3px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.grid button{text-align:left;min-height:75px}label.field{display:block;margin:10px 0}label.field>*{display:block;width:100%;margin-top:5px}textarea{width:100%;min-height:70px}input[type=checkbox]{accent-color:#ffabd0}.bar{height:6px;border-radius:8px;background:#4b3956;overflow:hidden}.bar>div{height:100%;background:#ffabd0}.photo{max-width:110px;max-height:90px;object-fit:cover;border-radius:9px}a{color:#ffb5d5}.browse-tile{background:linear-gradient(145deg,#392943,#292134);text-align:left!important;padding:14px;min-height:110px!important;display:flex;flex-direction:column;justify-content:center;gap:6px;border-color:#685073}.browse-tile b{font-size:16px}.browse-tile small{font-size:12px;color:#cbbbd5}.browse-track{height:6px;background:#57435e;border-radius:20px;overflow:hidden}.browse-track i{display:block;height:100%;background:#ffabd0}.browse-filter{display:flex;gap:7px;overflow-x:auto;margin:8px 0}.browse-filter button.active{background:#ffabd0;color:#231429}.quickrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.quickrow button{font-size:12px;padding:8px 10px}.quickrow .active{border-color:#ffabd0;background:#4d334d}.quickrow .owned{border-color:#9fe7bd;background:#245042;color:#9fe7bd}.browse-crumb{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.browse-crumb button{font-size:12px;padding:8px}.browse-crumb span{color:#c3b4cf}
 :root{color-scheme:dark;font:15px system-ui;color:#fff4fb;background:#120d24}body{background:radial-gradient(ellipse at 85% 0%,rgba(128,70,200,.22),transparent 42%),#120d24}h1{color:#ffb4e0;text-shadow:0 2px 18px rgba(255,60,158,.18)}small,.muted{color:#c6b6d7}.sub{color:#ffb0dd}button,input,select,textarea{border-color:#65518c;background:#292044;color:#fff4fb}button.primary,.browse-filter button.active{background:linear-gradient(115deg,#c758dc 0%,#ff589f 56%,#ff9b67 100%);color:#241227;border-color:transparent;font-weight:700}nav{background:#120d24}nav button.on{color:#ffc1ee;border-color:#ee82cc;background:#372044}section,article{background:linear-gradient(135deg,#251b40 0%,#281a38 100%);border-color:#594572}.warn{color:#ffb77d}.ok{color:#9fe7bd}.tag{background:#40315d}.bar{background:#48365f}.bar>div,.browse-track i{background:linear-gradient(90deg,#7a56db 0%,#ea5bd5 52%,#ffa15e 100%)}a{color:#ffb6e4}.browse-tile{background:linear-gradient(135deg,#392454 0%,#332050 55%,#44305b 100%);border-color:#725295}.browse-tile small{color:#d8c8e5}.browse-filter button.active{color:#241227}.quickrow .active{border-color:#ef80d5;background:#573259}.browse-crumb button{border-color:#70518b}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid #ff99cb;outline-offset:2px}
 </style></head><body>
-<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.13 • Wiederbeschaffung</small></div></header>
+<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.14 • Atlas</small></div></header>
 <nav id="nav"></nav><main id="root"></main>
 <script>
 "use strict";
@@ -98,7 +98,7 @@ function countProgress(items){return items.filter(i=>i.status==="Entdeckt"||i.st
 function browseButtonHtml(title,rows,attrs,description=""){
 const icons={"Fahrzeuge":"🚗","Vehicles":"🚗","Standouts":"🏆","Mudder":"🚙","Standardfahrzeuge":"🚘","Waffen & Ausrüstung":"🔫","Weapons":"🔫","Fahrzeugmods":"🔧","Waffenaufsätze":"🔩","Waffenlackierungen":"🎨","Hauptmissionen":"🎯","Nebenmissionen":"📋","Optionale Aufträge":"🗒️","Verpassbare Inhalte":"⚠️","Tattoos":"🖋️","Make-up":"💄","Masken":"🎭","Brillen":"🕶️","Kleidung":"👕","Outfits":"👗","Frisuren & Bärte":"💇","Schmuck & Accessoires":"💍","Sammelobjekte":"🗺️","Aktivitäten":"🎮","Trophäen":"🏆","Immobilien":"🏠","Tiere":"🐊"};
 const fraction=rows.length?Math.round(countProgress(rows)*100/rows.length):0;
-return '<button class="browse-tile" '+attrs+'><b>'+(icons[title]||"📦")+' '+esc(title)+'</b><small>'+countProgress(rows)+' / '+rows.length+' erfasst</small><span class="browse-track"><i style="width:'+fraction+'%"></i></span>'+(description?'<small>'+esc(description)+'</small>':"")+'</button>'
+return '<button class="browse-tile" '+attrs+'><b>'+(icons[title]||"📦")+' '+esc(title)+'</b><small>'+(rows.length?countProgress(rows)+" / "+rows.length+" erfasst":"Noch keine Katalogdaten")+'</small><span class="browse-track"><i style="width:'+fraction+'%"></i></span>'+(description?'<small>'+esc(description)+'</small>':"")+'</button>'
 }
 function renderBrowse(){
 const root=$("browseRoot");if(!root)return;
@@ -215,6 +215,77 @@ externalCatalog=cached?.items||[];externalUpdated=cached?.time||0;externalStatus
 }
 if(["catalog","settings","home","items"].includes(tab))render();
 }
+const atlasSets=[
+ {path:"missions",cat:"Hauptmissionen"},{path:"collectibles",cat:"Sammelobjekte"},
+ {path:"completion",cat:"Aktivitäten"},{path:"trophies",cat:"Trophäen"},
+ {path:"weapons",cat:"Waffen & Ausrüstung"},{path:"vehicles",cat:"Fahrzeuge"},
+ {path:"properties",cat:"Immobilien"},{path:"animals",cat:"Tiere"}
+];
+let atlasBusy=false,atlasStatus="Noch nicht synchronisiert";
+function normalizeAtlas(envelope,set){
+ const raw=envelope?.payload??envelope;
+ const candidates=[raw?.[set.path],raw?.items,raw?.entries,raw?.rows,raw?.data,raw?.results,raw?.records,raw?.list];
+ let rows=candidates.find(Array.isArray);
+ if(!rows&&Array.isArray(raw))rows=raw;
+ if(!rows&&raw&&typeof raw==="object")rows=Object.values(raw).find(v=>Array.isArray(v)&&v.length&&typeof v[0]==="object");
+ if(!rows)return [];
+ return rows.map((entry,j)=>{
+  if(!entry||typeof entry!=="object")return null;
+  const attr=entry.attributes&&typeof entry.attributes==="object"?entry.attributes:{};
+  const name=[entry.name,entry.title,entry.label,entry.mission,entry.mission_name,entry.item_name,entry.collectible,entry.display_name,attr.name,attr.title].find(v=>typeof v==="string"&&v.trim());
+  if(!name)return null;
+  const kind=String(entry.type||entry.kind||entry.category||attr.type||attr.category||"");
+  let cat=set.cat;
+  if(set.path==="missions"&&/side|stranger|optional|freak|neben/i.test(kind))cat="Nebenmissionen";
+  const chapter=Number(entry.chapter??attr.chapter??entry.story_chapter??0)||0;
+  const status=String(entry.status||entry.verification||"").toLowerCase();
+  const id="atlas-"+set.path+"-"+String(entry.id??entry.slug??name).toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,100)+"-"+j;
+  const sourceUrl=[entry.url,entry.source_url,entry.page,entry.source,entry.link].find(v=>typeof v==="string"&&/^https:\/\//.test(v));
+  const isSpoiler=entry.spoiler===true||entry.is_spoiler===true||entry.hidden===true;
+  const notes=[entry.description,entry.summary,entry.objective,attr.description].filter(v=>typeof v==="string"&&v.trim()).slice(0,1).map(v=>v.slice(0,250)).join(" ");
+  return {id,name:String(name).trim(),cat,cls:kind.slice(0,90),maker:String(entry.manufacturer||entry.maker||"").slice(0,80),chapter,spoiler:isSpoiler,
+   notes:notes||"Eintrag aus GTA Atlas; Fundort oder Wiederbeschaffbarkeit nicht individuell verifiziert.",
+   source_kind:"atlas_live",source_url:"https://atlasgta.com/data/"+set.path+".json",
+   url:sourceUrl||"https://atlasgta.com/data/",risk:"Unbekannt",verification:status};
+ }).filter(Boolean);
+}
+async function loadAtlas(force=false){
+ if(atlasBusy)return;
+ let cached=null;
+ try{cached=JSON.parse(localStorage.getItem("gta-vi-atlas-cache-v1")||"null")}catch{}
+ if(!force&&cached&&Date.now()-cached.time<24*3600000&&Array.isArray(cached.items)){
+  externalCatalog=cached.items;atlasStatus="Atlas-Zwischenspeicher: "+externalCatalog.length+" Einträge";externalStatus=atlasStatus;render();return;
+ }
+ atlasBusy=true;atlasStatus="GTA Atlas wird geladen …";externalStatus=atlasStatus;
+ if(["home","items","catalog","settings"].includes(tab))render();
+ const responses=await Promise.all(atlasSets.map(async set=>{
+  try{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),17000);
+   let response;try{response=await fetch("/.netlify/functions/catalog?set="+encodeURIComponent(set.path),{signal:controller.signal,cache:"no-cache"})}finally{clearTimeout(timeout)}
+   if(!response.ok)throw Error("HTTP "+response.status);
+   const payload=await response.json(),items=normalizeAtlas(payload,set);
+   if(!items.length)throw Error("Datenschema ohne erkannte Einträge");
+   return {items};
+  }catch(e){return {error:set.path+": "+String(e.message||e)}}
+ }));
+ atlasBusy=false;
+ const valid=responses.flatMap(r=>r.items||[]);
+ const errors=responses.filter(r=>r.error).map(r=>r.error);
+ if(valid.length){
+  const key=i=>foldName(i.name)+"::"+i.cat;
+  const unique=new Map();
+  for(const item of valid)if(!unique.has(key(item)))unique.set(key(item),item);
+  externalCatalog=[...unique.values()];
+  externalUpdated=Date.now();
+  atlasStatus="GTA Atlas: "+externalCatalog.length+" Einträge"+(errors.length?" · "+errors.length+" Teilfehler":"");
+  try{localStorage.setItem("gta-vi-atlas-cache-v1",JSON.stringify({time:externalUpdated,items:externalCatalog}))}catch{atlasStatus+=" · Cache nicht gespeichert"}
+ }else{
+  externalCatalog=cached?.items||[];
+  atlasStatus="Online-Daten nicht abrufbar"+(errors.length?" ("+errors.slice(0,2).join("; ")+")":"")+(externalCatalog.length?" – letzter Cache aktiv":" – 332 feste Einträge bleiben verfügbar");
+ }
+ externalStatus=atlasStatus;
+ if(["home","items","catalog","settings"].includes(tab))render();
+}
 function foldName(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim().replace(/ +/g," ")}
 function editDistance(a,b){const x=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=x[0];x[0]=i;for(let j=1;j<=b.length;j++){let v=x[j];x[j]=Math.min(x[j]+1,x[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=v}}return x[b.length]}
 function matchCatalogText(ocr){
@@ -268,7 +339,7 @@ let html=notice?'<p class="ok">'+esc(notice)+'</p>':"";
 if(tab==="home"){
 html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kapitel '+data.chapter+'</small></div><h2>'+done+' / '+items.length+' erfasste Einträge</h2><div class="bar"><div style="width:'+(items.length?done/items.length*100:0)+'%"></div></div><p class="muted">Nur dein erfasster Katalog, nicht der offizielle Spiel-Fortschritt.</p></section>';
 html+='<section><div class="row"><h2>📚 Gesamtkatalog</h2><b class="ok">'+(catalog.length||"…")+' lokal</b></div><p>'+externalCatalog.length+' zusätzlich per GTA-Town-API · '+(catalog.length+externalCatalog.length)+' insgesamt verfügbar</p><p class="muted">'+esc(catalogError||"Lokal geladene Einträge sind unabhängig von deinem Spielstand. Neue Inhalte musst du nicht manuell anlegen.")+'</p><button class="primary" data-go="catalog">Im Katalog suchen</button></section>';
-html+='<h2>Alle Kategorien</h2><p class="muted">Die große Zahl zeigt bekannte Katalogeinträge, nicht deinen Besitz. Auf eine Kategorie tippen, um deren Katalog zu öffnen.</p><div class="grid">'+visibleCategories.map(c=>{const a=items.filter(i=>visibleCategory(i)===c);const available=[...catalog,...externalCatalog].filter(i=>visibleCategory(i)===c);const known=new Set(available.map(i=>foldName(i.name)));return '<button data-catalog-category="'+esc(c)+'"><b>'+esc(c)+'</b><br><small>'+available.length+' im Katalog · '+a.filter(completed).length+' besessen/erledigt</small>'+(a.length?'<br><small>'+a.length+' persönlich erfasst</small>':'')+'</button>'}).join("")+'</div><section><div class="row"><b>Dein Spielstand</b><button data-go="items">Meine Sammlung öffnen</button></div><p class="muted">'+done+' von '+items.length+' eigenen Einträgen als besessen/erledigt markiert. Nicht mit dem gesamten GTA-Spielfortschritt gleichzusetzen.</p></section>';
+html+='<h2>Alle Kategorien</h2><p class="muted">Die große Zahl zeigt bekannte Katalogeinträge, nicht deinen Besitz. Auf eine Kategorie tippen, um deren Katalog zu öffnen.</p><div class="grid">'+visibleCategories.map(c=>{const a=items.filter(i=>visibleCategory(i)===c);const available=[...catalog,...externalCatalog].filter(i=>visibleCategory(i)===c);const known=new Set(available.map(i=>foldName(i.name)));return '<button data-catalog-category="'+esc(c)+'"><b>'+esc(c)+'</b><br><small>'+(available.length?available.length+" im Katalog":"Noch keine Daten")+' · '+a.filter(completed).length+' besessen/erledigt</small>'+(a.length?'<br><small>'+a.length+' persönlich erfasst</small>':'')+'</button>'}).join("")+'</div><section><div class="row"><b>Dein Spielstand</b><button data-go="items">Meine Sammlung öffnen</button></div><p class="muted">'+done+' von '+items.length+' eigenen Einträgen als besessen/erledigt markiert. Nicht mit dem gesamten GTA-Spielfortschritt gleichzusetzen.</p></section>';
 }else if(tab==="items"||tab==="catalog"){
 html+='<div id="browseRoot"></div>';
 if(tab==="catalog")html+='<section><p class="muted">Externe Datenquelle (experimentell): '+esc(externalStatus)+'</p><button id="syncTown" class="primary" '+(externalFetching?'disabled':'')+'>↻ GTA Town aktualisieren</button><p class="muted">Lokaler Katalog: '+catalog.length+' · Online-Katalog: '+externalCatalog.length+'. Fremde Quellen sind nicht automatisch als verlässlich oder verpassbar eingestuft.</p></section>';
@@ -283,7 +354,7 @@ html+='<section><h2>Vor der nächsten Mission prüfen</h2><p>Kapitel '+data.chap
 const i=editing||{name:"",cat:category||"Fahrzeuge",status:"Entdeckt",risk:"Unbekannt",chapter:data.chapter,person:"Beide",notes:"",cls:"",score:"",source:""};
 html+='<section><h2>'+(editing?"Eintrag bearbeiten":"Fund hinzufügen")+'</h2><form id="form"><label class="field">Name<input required name="name" value="'+esc(i.name)+'"></label><label class="field">Kategorie<select name="cat">'+options(categories,i.cat)+'</select></label><label class="field">Charakter<select name="person">'+options(["Jason","Lucia","Beide","Unklar"],i.person)+'</select></label><label class="field">Status<select name="status">'+options(statuses,i.status)+'</select></label><label class="field">Verlust-/Respawn-Risiko<select name="risk">'+options(riskLevels,i.risk)+'</select></label><label class="field">Kapitel (0 = unbekannt)<input name="chapter" type="number" min="0" value="'+Number(i.chapter||0)+'"></label><label class="field">Fahrzeug-/Waffenklasse<input name="cls" value="'+esc(i.cls)+'"></label><label class="field">Bewertung 0–10 (optional)<input name="score" type="number" min="0" max="10" step=".1" value="'+esc(i.score)+'"></label><label class="field">Hinweis, Fundort oder Frist<textarea name="notes">'+esc(i.notes)+'</textarea></label><label class="field">Quelle<input name="source" value="'+esc(i.source)+'"></label><label class="field">Foto aufnehmen<input type="file" id="photo" accept="image/*" capture="environment"></label><div id="preview">'+(photo?"Foto vorhanden":"")+'</div><button class="primary" type="submit">Speichern</button> '+(editing?'<button id="delete" type="button">Löschen</button>':"")+'</form></section>';
 }else if(tab==="settings"){
-html+='<section><h2>Spielstände</h2><select id="slot">'+options(Object.keys(db.slots),db.active)+'</select> <input id="newslot" placeholder="Neuer Spielstand" style="max-width:170px"> <button id="create">Anlegen</button></section><section><h2>Spoilerschutz</h2><label>Aktuelles Kapitel <input id="chapter" type="number" min="1" value="'+data.chapter+'"></label><p><label><input id="spoilers" type="checkbox" '+(data.spoilers?"checked":"")+'> Spätere Kapitel ausblenden</label></p></section><section><h2>GTA-Town-Datenquelle</h2><p class="muted">Öffentliche GTA-Town-JSON-Datensätze: Fahrzeuge, Waffen, Missionen, Trophäen, Herausforderungen und Sammelobjekte. Abruf ist experimentell und kann bei Browser-/CORS-Sperren fehlschlagen.</p><p class="muted">'+esc(externalStatus)+'</p><button id="syncTownSettings" class="primary" '+(externalFetching?'disabled':'')+'>↻ Daten online synchronisieren</button><p><a href="https://gtatown.com/creators/data" target="_blank" rel="noopener">Data: GTA Town · Quelle & Lizenz</a></p></section><section><h2>Datensicherung</h2><button id="export">JSON exportieren</button><label class="field">Backup importieren<input id="import" type="file" accept=".json,application/json"></label><button id="undo">Letzte Änderung rückgängig</button><p class="muted">Speicherung nur im Browser auf diesem Gerät. Neue Website-Adresse = anderer Speicher. Regelmäßig Backup exportieren.</p></section><section><p class="warn">Wichtig: Dieser Katalog ist unvollständig; Risikomarkierungen sind keine Garantie für sichere Verkäufe. Keine PS5-Synchronisierung und keine automatische Fotoerkennung.</p></section>';
+html+='<section><h2>Spielstände</h2><select id="slot">'+options(Object.keys(db.slots),db.active)+'</select> <input id="newslot" placeholder="Neuer Spielstand" style="max-width:170px"> <button id="create">Anlegen</button></section><section><h2>Spoilerschutz</h2><label>Aktuelles Kapitel <input id="chapter" type="number" min="1" value="'+data.chapter+'"></label><p><label><input id="spoilers" type="checkbox" '+(data.spoilers?"checked":"")+'> Spätere Kapitel ausblenden</label></p></section><section><h2>GTA-Town-Datenquelle</h2><p class="muted">Öffentliche GTA-Town-JSON-Datensätze: Fahrzeuge, Waffen, Missionen, Trophäen, Herausforderungen und Sammelobjekte. Abruf ist experimentell und kann bei Browser-/CORS-Sperren fehlschlagen.</p><p class="muted">'+esc(externalStatus)+'</p><button id="syncTownSettings" class="primary" '+(externalFetching?'disabled':'')+'>↻ Daten online synchronisieren</button><p><a href="https://gtatown.com/creators/data" target="_blank" rel="noopener">Data: GTA Town · Quelle & Lizenz</a></p></section><section><h2>GTA Atlas – freie Daten</h2><p class="muted">Missionen, Sammelobjekte, Trophäen, Immobilien und weitere Daten werden beim Start automatisch geladen. '+esc(atlasStatus)+'</p><button id="syncAtlas" class="primary" '+(atlasBusy?'disabled':'')+'>↻ GTA Atlas aktualisieren</button><p><a href="https://atlasgta.com/data/" target="_blank" rel="noopener">Data: GTA Atlas (CC BY-SA 4.0)</a></p></section><section><h2>Datensicherung</h2><button id="export">JSON exportieren</button><label class="field">Backup importieren<input id="import" type="file" accept=".json,application/json"></label><button id="undo">Letzte Änderung rückgängig</button><p class="muted">Speicherung nur im Browser auf diesem Gerät. Neue Website-Adresse = anderer Speicher. Regelmäßig Backup exportieren.</p></section><section><p class="warn">Wichtig: Dieser Katalog ist unvollständig; Risikomarkierungen sind keine Garantie für sichere Verkäufe. Keine PS5-Synchronisierung und keine automatische Fotoerkennung.</p></section>';
 }
 $("root").innerHTML=html;document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{category=b.dataset.category;tab="items";render()});document.querySelectorAll("[data-catalog-category]").forEach(b=>b.onclick=()=>{resetBrowser(b.dataset.catalogCategory);tab="items";render()});document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});
 if(tab==="items"||tab==="catalog"){
@@ -334,6 +405,7 @@ if($("delete"))$("delete").onclick=()=>{if(confirm("Eintrag wirklich löschen?")
 }
 if(tab==="settings"){
 if($("syncTownSettings"))$("syncTownSettings").onclick=()=>loadExternal(true);
+if($("syncAtlas"))$("syncAtlas").onclick=()=>loadAtlas(true);
 $("slot").onchange=e=>{db.active=e.target.value;save();render()};
 $("create").onclick=()=>{const name=$("newslot").value.trim();if(!name||Object.hasOwn(db.slots,name)||["__proto__","constructor","prototype"].includes(name))return alert("Anderen Namen wählen.");mutate(()=>{db.slots[name]={chapter:1,spoilers:true,items:structuredClone(seed),goals:categories};db.active=name})};
 $("chapter").onchange=e=>mutate(()=>data.chapter=Math.max(1,Number(e.target.value)||1));
@@ -367,5 +439,6 @@ function migrateSharedScreenshotDiscoveries(){
 }
 fetch("/catalog.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>{if(!Array.isArray(x.items))throw Error("Ungültiges Format");catalog=x.items;catalogError="";const newlyDiscovered=migrateSharedScreenshotDiscoveries();if(newlyDiscovered)notice=newlyDiscovered+" Funde aus deinen Chat-Screenshots als Entdeckt markiert; bestehende Status beibehalten.";if(tab==="catalog"||tab==="home"||tab==="items"||tab==="warn")render()}).catch(()=>{catalogError="Online-Aktualisierung nicht erreichbar – integrierter Katalog mit "+EMBEDDED_CATALOG.length+" Einträgen bleibt verfügbar.";if(tab==="catalog"||tab==="home")render()});
 const bundledDiscoveries=migrateSharedScreenshotDiscoveries();if(bundledDiscoveries)notice=bundledDiscoveries+" aus deinen Fotos erkannte Einträge als entdeckt markiert.";
+loadAtlas(false).catch(err=>{atlasStatus="Atlas-Fehler: "+String(err.message||err);externalStatus=atlasStatus});
 render();document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCamera()});if("serviceWorker"in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 </script></body></html>
