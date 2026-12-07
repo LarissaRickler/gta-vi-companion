@@ -19,3 +19,11 @@ Keine Supabase-Schlüssel hinterlegt; Daten bleiben zunächst lokal im Browser. 
 - **Nutzerbelege:** Manuell aus Screenshots abgelesene 28 Standout-Fahrzeug- und Waffenvarianten, in der Sammlung als entdeckt vorregistriert. Wiederbeschaffbarkeit und Erwerbsstatus sind keine automatisch überprüften Spieldaten.
 
 Daten-Abdeckungsgrad und Fortschrittsanzeige sind getrennt: Bei einer Kategorie ohne importierte Einträge steht *Noch keine Katalogdaten*, nicht `0/0`. Quelle und Lizenz sollten bei jeder Wiederverwendung dieser Daten kenntlich gemacht werden. Die App ist ein inoffizieller GTA-VI-Tracker, keine offizielle Rockstar-Datenbank. 
+
+## Multi-Source Completionist-Katalog v1.16 (07.12.2026)
+
+- **Offline:** `catalog.json` (332 Fahrzeuge/Waffen) und `save-catalog.json` (5.951 aus echten PS5-Spielstandtabellen abgeleitete Gegenstände, Schmuck, Kleidung, Tattoos, Waffenmods, optionale Aufgaben und Sammelobjekte). Erster Spielstart kann beide statischen Dateien im Service Worker cachen; Spielstände bleiben lokal unter unverändertem Schlüssel.
+- **Online automatisch:** GTA Atlas (12 Datensätze, CC BY-SA 4.0), GTA6Gang (5 Datensätze, CC BY 4.0) über `netlify/functions/catalog.js` sowie GTA Town (Fahrzeuge, Waffen, Missionen, Trophäen, Herausforderungen) direkt vom Browser. Daten mehrerer Anbieter werden zusammengeführt; vorhandener Spielstandsfortschritt wird nicht überschrieben.
+- **Externe Referenzen:** VCML Fits (kein verifizierter offen lizenzierter API-Export), vice-city.app (API-Schlüssel für JSON erforderlich). Nicht ohne Einwilligung oder Nachnutzungsrecht importiert.
+- **Status:** Unter Einstellungen erscheinen Ladefehler, Datenmengen und ein gemeinsamer Aktualisieren-Knopf. Es gibt keinen Anspruch auf vollständige Quest- oder Kosmetikerfassung; Hinweise zur Wiederbeschaffbarkeit sind lediglich dort individuell verifiziert, wo die Quelldaten dies tragen.
+- **Lizenzen:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Externe Datensätze bleiben dem jeweils genannten Lizenzmodell unterstellt.
