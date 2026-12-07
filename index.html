@@ -227,12 +227,22 @@ function normalizeAtlas(envelope,set){
  const candidates=[raw?.[set.path],raw?.items,raw?.entries,raw?.rows,raw?.data,raw?.results,raw?.records,raw?.list];
  let rows=candidates.find(Array.isArray);
  if(!rows&&Array.isArray(raw))rows=raw;
- if(!rows&&raw&&typeof raw==="object")rows=Object.values(raw).find(v=>Array.isArray(v)&&v.length&&typeof v[0]==="object");
+ function findObjectRows(node,depth=0){
+  if(depth>4||!node||typeof node!=="object")return null;
+  if(Array.isArray(node))return node.length&&node.some(v=>v&&typeof v==="object"&&!Array.isArray(v))?node:null;
+  for(const key of [set.path,"items","rows","records","entries","data","results","list",...Object.keys(node).slice(0,20)]){
+   if(!(key in node))continue;
+   const hit=findObjectRows(node[key],depth+1);
+   if(hit)return hit;
+  }
+  return null;
+ }
+ if(!rows)rows=findObjectRows(raw);
  if(!rows)return [];
  return rows.map((entry,j)=>{
   if(!entry||typeof entry!=="object")return null;
   const attr=entry.attributes&&typeof entry.attributes==="object"?entry.attributes:{};
-  const name=[entry.name,entry.title,entry.label,entry.mission,entry.mission_name,entry.item_name,entry.collectible,entry.display_name,attr.name,attr.title].find(v=>typeof v==="string"&&v.trim());
+  const name=[entry.name,entry.title,entry.label,entry.mission,entry.mission_name,entry.item_name,entry.collectible,entry.display_name,entry.objective_name,entry.displayName,attr.name,attr.title,attr.label].find(v=>typeof v==="string"&&v.trim());
   if(!name)return null;
   const kind=String(entry.type||entry.kind||entry.category||attr.type||attr.category||"");
   let cat=set.cat;
