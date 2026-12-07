@@ -206,7 +206,7 @@ if(externalFetching)return;
 let cached=null;
 try{cached=JSON.parse(localStorage.getItem("gta-vi-gtatown-cache-v1")||"null")}catch{}
 if(!force&&cached&&Date.now()-cached.time<24*3600*1000&&Array.isArray(cached.items)){
- externalCatalog=cached.items;externalUpdated=cached.time;externalStatus="Zwischengespeicherter GTA-Town-Katalog";if(["catalog","settings","home","items"].includes(tab))render();return;
+ sourceCatalogs.town=cached.items;refreshExternal();externalUpdated=cached.time;externalStatus="Zwischengespeicherter GTA-Town-Katalog";if(["catalog","settings","home","items"].includes(tab))render();return;
 }
 externalFetching=true;externalStatus="GTA Town wird abgerufen …";if(["catalog","settings"].includes(tab))render();
 let results=[],errors=[];
@@ -222,10 +222,10 @@ results.push(...normalized);
 }
 externalFetching=false;
 if(results.length){
-externalCatalog=results;externalUpdated=Date.now();externalStatus=results.length+" GTA-Town-Einträge geladen"+(errors.length?" · Teilfehler in "+errors.length+" Kategorien":"");
+sourceCatalogs.town=results;refreshExternal();externalUpdated=Date.now();externalStatus=sourceCatalogs.town.length+" GTA-Town-Einträge geladen"+(errors.length?" · Teilfehler in "+errors.length+" Kategorien":"");
 try{localStorage.setItem("gta-vi-gtatown-cache-v1",JSON.stringify({time:externalUpdated,items:results}))}catch{externalStatus+=" · Cache voll"}
 }else{
-externalCatalog=cached?.items||[];externalUpdated=cached?.time||0;externalStatus="Live-API nicht erreichbar ("+errors.slice(0,2).join("; ")+"). "+(externalCatalog.length?"Letzter Cache verwendet.":"Lokaler Katalog bleibt nutzbar.");
+sourceCatalogs.town=cached?.items||[];refreshExternal();externalUpdated=cached?.time||0;externalStatus="Live-API nicht erreichbar ("+errors.slice(0,2).join("; ")+"). "+(sourceCatalogs.town.length?"Letzter Cache verwendet.":"Lokaler Katalog bleibt nutzbar.");
 }
 if(["catalog","settings","home","items"].includes(tab))render();
 }
@@ -278,7 +278,7 @@ async function loadAtlas(force=false){
  let cached=null;
  try{cached=JSON.parse(localStorage.getItem("gta-vi-atlas-cache-v1")||"null")}catch{}
  if(!force&&cached&&Date.now()-cached.time<24*3600000&&Array.isArray(cached.items)){
-  externalCatalog=cached.items;atlasStatus="Atlas-Zwischenspeicher: "+externalCatalog.length+" Einträge";externalStatus=atlasStatus;render();return;
+  sourceCatalogs.atlas=cached.items;refreshExternal();atlasStatus="GTA Atlas (Cache): "+sourceCatalogs.atlas.length+" Einträge";externalStatus=atlasStatus;render();return;
  }
  atlasBusy=true;atlasStatus="GTA Atlas wird geladen …";externalStatus=atlasStatus;
  if(["home","items","catalog","settings"].includes(tab))render();
@@ -299,13 +299,13 @@ async function loadAtlas(force=false){
   const key=i=>foldName(i.name)+"::"+i.cat;
   const unique=new Map();
   for(const item of valid)if(!unique.has(key(item)))unique.set(key(item),item);
-  externalCatalog=[...unique.values()];
+  sourceCatalogs.atlas=[...unique.values()];refreshExternal();
   externalUpdated=Date.now();
-  atlasStatus="GTA Atlas: "+externalCatalog.length+" Einträge"+(errors.length?" · "+errors.length+" Teilfehler":"");
-  try{localStorage.setItem("gta-vi-atlas-cache-v1",JSON.stringify({time:externalUpdated,items:externalCatalog}))}catch{atlasStatus+=" · Cache nicht gespeichert"}
+  atlasStatus="GTA Atlas: "+sourceCatalogs.atlas.length+" Einträge"+(errors.length?" · "+errors.length+" Teilfehler":"");
+  try{localStorage.setItem("gta-vi-atlas-cache-v1",JSON.stringify({time:externalUpdated,items:sourceCatalogs.atlas}))}catch{atlasStatus+=" · Cache nicht gespeichert"}
  }else{
-  externalCatalog=cached?.items||[];
-  atlasStatus="Online-Daten nicht abrufbar"+(errors.length?" ("+errors.slice(0,2).join("; ")+")":"")+(externalCatalog.length?" – letzter Cache aktiv":" – 332 feste Einträge bleiben verfügbar");
+  sourceCatalogs.atlas=cached?.items||[];refreshExternal();
+  atlasStatus="Online-Daten nicht abrufbar"+(errors.length?" ("+errors.slice(0,2).join("; ")+")":"")+(sourceCatalogs.atlas.length?" – letzter Cache aktiv":" – 332 feste Einträge bleiben verfügbar");
  }
  externalStatus=atlasStatus;
  if(["home","items","catalog","settings"].includes(tab))render();
