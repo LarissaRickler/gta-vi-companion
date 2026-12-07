@@ -3,11 +3,11 @@
 :root{color-scheme:dark;font:15px system-ui;color:#f5eefa;background:#191321}*{box-sizing:border-box}body{max-width:780px;margin:auto;padding:16px 16px 90px}h1{color:#ffabd0;font-size:27px;margin:5px 0}h2{font-size:19px}small,.muted{color:#c3b4cf}.sub{color:#ffbad7}button,input,select,textarea{font:inherit;border:1px solid #55435e;color:inherit;background:#30253c;border-radius:10px;padding:11px;max-width:100%}button{cursor:pointer}button.primary{background:#ffabd0;color:#231429;font-weight:700;border:0}nav{display:flex;gap:7px;overflow:auto;padding:14px 0;position:sticky;top:0;background:#191321;z-index:5}nav button{flex-shrink:0}nav button.on{border-color:#ffabd0;color:#ffabd0}section,article{background:#261d32;padding:14px;margin:10px 0;border-radius:13px;border:1px solid #473653}article{padding:12px}.row{display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}.muted{font-size:13px}.warn{color:#ffd08c}.ok{color:#9fe7bd}.tag{display:inline-block;padding:4px 8px;border-radius:7px;background:#42324b;font-size:12px;margin:3px 4px 3px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.grid button{text-align:left;min-height:75px}label.field{display:block;margin:10px 0}label.field>*{display:block;width:100%;margin-top:5px}textarea{width:100%;min-height:70px}input[type=checkbox]{accent-color:#ffabd0}.bar{height:6px;border-radius:8px;background:#4b3956;overflow:hidden}.bar>div{height:100%;background:#ffabd0}.photo{max-width:110px;max-height:90px;object-fit:cover;border-radius:9px}a{color:#ffb5d5}.browse-tile{background:linear-gradient(145deg,#392943,#292134);text-align:left!important;padding:14px;min-height:110px!important;display:flex;flex-direction:column;justify-content:center;gap:6px;border-color:#685073}.browse-tile b{font-size:16px}.browse-tile small{font-size:12px;color:#cbbbd5}.browse-track{height:6px;background:#57435e;border-radius:20px;overflow:hidden}.browse-track i{display:block;height:100%;background:#ffabd0}.browse-filter{display:flex;gap:7px;overflow-x:auto;margin:8px 0}.browse-filter button.active{background:#ffabd0;color:#231429}.quickrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.quickrow button{font-size:12px;padding:8px 10px}.quickrow .active{border-color:#ffabd0;background:#4d334d}.quickrow .owned{border-color:#9fe7bd;background:#245042;color:#9fe7bd}.browse-crumb{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.browse-crumb button{font-size:12px;padding:8px}.browse-crumb span{color:#c3b4cf}
 :root{color-scheme:dark;font:15px system-ui;color:#fff4fb;background:#120d24}body{background:radial-gradient(ellipse at 85% 0%,rgba(128,70,200,.22),transparent 42%),#120d24}h1{color:#ffb4e0;text-shadow:0 2px 18px rgba(255,60,158,.18)}small,.muted{color:#c6b6d7}.sub{color:#ffb0dd}button,input,select,textarea{border-color:#65518c;background:#292044;color:#fff4fb}button.primary,.browse-filter button.active{background:linear-gradient(115deg,#c758dc 0%,#ff589f 56%,#ff9b67 100%);color:#241227;border-color:transparent;font-weight:700}nav{background:#120d24}nav button.on{color:#ffc1ee;border-color:#ee82cc;background:#372044}section,article{background:linear-gradient(135deg,#251b40 0%,#281a38 100%);border-color:#594572}.warn{color:#ffb77d}.ok{color:#9fe7bd}.tag{background:#40315d}.bar{background:#48365f}.bar>div,.browse-track i{background:linear-gradient(90deg,#7a56db 0%,#ea5bd5 52%,#ffa15e 100%)}a{color:#ffb6e4}.browse-tile{background:linear-gradient(135deg,#392454 0%,#332050 55%,#44305b 100%);border-color:#725295}.browse-tile small{color:#d8c8e5}.browse-filter button.active{color:#241227}.quickrow .active{border-color:#ef80d5;background:#573259}.browse-crumb button{border-color:#70518b}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid #ff99cb;outline-offset:2px}
 </style></head><body>
-<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.15 • Multi-DB</small></div></header>
+<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.16 • Alle Datenbanken</small></div></header>
 <nav id="nav"></nav><main id="root"></main>
 <script>
 "use strict";
-const categories=["Fahrzeuge","Waffen & Ausrüstung","Fahrzeugmods","Verpassbare Inhalte","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Kleidung","Outfits","Frisuren & Bärte","Schmuck & Accessoires","Hauptmissionen","Nebenmissionen","Optionale Aufträge","Sammelobjekte","Tresore & Hinweise","Aktivitäten","Trophäen","Immobilien","Tiere","Geschäfte","Radio & Musik"];
+const categories=["Fahrzeuge","Waffen & Ausrüstung","Fahrzeugmods","Verpassbare Inhalte","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Kleidung","Outfits","Frisuren & Bärte","Schmuck & Accessoires","Hauptmissionen","Nebenmissionen","Optionale Aufträge","Sammelobjekte","Tresore & Hinweise","Aktivitäten","Trophäen","Immobilien","Tiere","Geschäfte","Radio & Musik","Orte","Charaktere","Cheats & Freischaltungen"];
 const statuses=["Offen","Entdeckt","Besessen","Erledigt","Verkauft","Verpasst"];
 const visibleCategories=categories.filter(c=>c!=="Tresore & Hinweise");
 const riskLevels=["Unbekannt","Wiederbeschaffbar","Vermutlich wiederbeschaffbar","Selten","Einmalig","Verpassbar"];
@@ -57,7 +57,7 @@ function allCollectionItems(){
   if(!entry.name||!entry.cat||!collectionVisible(entry))continue;
   if(slot().spoilers&&(entry.spoiler&&(!entry.chapter||Number(entry.chapter)>slot().chapter)||entry.chapter&&Number(entry.chapter)>slot().chapter))continue;
   const k=key(entry);
-  if(!unique.has(k))unique.set(k,{...entry,status:"Offen",person:entry.character||"Beide",risk:entry.risk||"Unbekannt",fromCatalog:true});
+  if(!unique.has(k))unique.set(k,{...entry,status:"Offen",person:entry.person||entry.character||"Beide",risk:entry.risk||"Unbekannt",fromCatalog:true});
  }
  for(const mine of slot().items){
   if(!safe(mine)||!collectionVisible(mine))continue;
@@ -280,7 +280,9 @@ const atlasSets=[
  {path:"missions",cat:"Hauptmissionen"},{path:"collectibles",cat:"Sammelobjekte"},
  {path:"completion",cat:"Aktivitäten"},{path:"trophies",cat:"Trophäen"},
  {path:"weapons",cat:"Waffen & Ausrüstung"},{path:"vehicles",cat:"Fahrzeuge"},
- {path:"properties",cat:"Immobilien"},{path:"animals",cat:"Tiere"}
+ {path:"properties",cat:"Immobilien"},{path:"animals",cat:"Tiere"},
+ {path:"locations",cat:"Orte"},{path:"interiors",cat:"Geschäfte"},
+ {path:"characters",cat:"Charaktere"},{path:"cheats",cat:"Cheats & Freischaltungen"}
 ];
 let atlasBusy=false,atlasStatus="Noch nicht synchronisiert";
 function normalizeAtlas(envelope,set){
