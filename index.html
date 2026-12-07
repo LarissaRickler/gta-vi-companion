@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#191321"><title>GTA VI Companion</title><link rel="manifest" href="/manifest.webmanifest"><style>
 :root{color-scheme:dark;font:15px system-ui;color:#f5eefa;background:#191321}*{box-sizing:border-box}body{max-width:780px;margin:auto;padding:16px 16px 90px}h1{color:#ffabd0;font-size:27px;margin:5px 0}h2{font-size:19px}small,.muted{color:#c3b4cf}.sub{color:#ffbad7}button,input,select,textarea{font:inherit;border:1px solid #55435e;color:inherit;background:#30253c;border-radius:10px;padding:11px;max-width:100%}button{cursor:pointer}button.primary{background:#ffabd0;color:#231429;font-weight:700;border:0}nav{display:flex;gap:7px;overflow:auto;padding:14px 0;position:sticky;top:0;background:#191321;z-index:5}nav button{flex-shrink:0}nav button.on{border-color:#ffabd0;color:#ffabd0}section,article{background:#261d32;padding:14px;margin:10px 0;border-radius:13px;border:1px solid #473653}article{padding:12px}.row{display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}.muted{font-size:13px}.warn{color:#ffd08c}.ok{color:#9fe7bd}.tag{display:inline-block;padding:4px 8px;border-radius:7px;background:#42324b;font-size:12px;margin:3px 4px 3px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.grid button{text-align:left;min-height:75px}label.field{display:block;margin:10px 0}label.field>*{display:block;width:100%;margin-top:5px}textarea{width:100%;min-height:70px}input[type=checkbox]{accent-color:#ffabd0}.bar{height:6px;border-radius:8px;background:#4b3956;overflow:hidden}.bar>div{height:100%;background:#ffabd0}.photo{max-width:110px;max-height:90px;object-fit:cover;border-radius:9px}a{color:#ffb5d5}
 </style></head><body>
-<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.4 • Kategorien</small></div></header>
+<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.5 • Sammlung</small></div></header>
 <nav id="nav"></nav><main id="root"></main>
 <script>
 "use strict";
@@ -16,7 +16,7 @@ const seed=[
 ];
 const base={slots:{"Spielstand 1":{chapter:1,spoilers:true,items:seed,goals:categories}},active:"Spielstand 1"};
 let db;try{db=JSON.parse(localStorage.getItem("gta-vi-companion-v06"))||base;if(!db.slots||!db.active)db=structuredClone(base)}catch{db=structuredClone(base)}
-let catalog=[],catalogQuery="",catalogCategory="",catalogError="Lade Katalog …";let externalCatalog=[],externalStatus="Noch nicht synchronisiert",externalFetching=false,externalUpdated=0;let cameraStream=null,cameraPhoto="",cameraMode="Fahrzeuge",scanMatches=[],scanText="",scanBusy=false,scanError="";let tab="home",q="",category="",statusFilter="",personFilter="",editing=null,photo="",notice="",history=[];
+let catalog=[],catalogQuery="",catalogCategory="",catalogError="Lade Katalog …";let externalCatalog=[],externalStatus="Noch nicht synchronisiert",externalFetching=false,externalUpdated=0;let cameraStream=null,cameraPhoto="",cameraMode="Fahrzeuge",scanMatches=[],scanText="",scanBusy=false,scanError="";let tab="home",q="",category="",statusFilter="",personFilter="",editing=null,photo="",notice="",history=[],collectionLimit=80;
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slot=()=>db.slots[db.active];
@@ -31,6 +31,54 @@ function undo(){if(history.length){db=JSON.parse(history.pop());save();render()}
 function edit(id){editing=slot().items.find(i=>i.id===id)||null;photo=editing?.photo||"";tab="edit";render()}
 function mark(id,value){mutate(()=>{const i=slot().items.find(x=>x.id===id);if(i)i.status=value})}
 function sale(id){const i=slot().items.find(x=>x.id===id);let msg="";if(i.risk==="Einmalig"||i.risk==="Verpassbar")msg="NICHT VERKAUFEN: als verpassbar/einmalig markiert.";else if(i.risk==="Unbekannt")msg="Wiederbeschaffbarkeit nicht bestätigt: vorsichtshalber behalten.";else if(i.risk==="Selten")msg="Seltene Variante: vor Verkauf Fundort prüfen.";else if(i.risk==="Vermutlich wiederbeschaffbar")msg="Respawn nicht sicher bestätigt: Risiko bleibt.";else msg="Als wiederbeschaffbar markiert. Bitte Quelle verifizieren.";if(i.score!==""&&i.score!=null&&Number(i.score)>=8)msg+=" Hohe Leistungsbewertung.";alert(msg)}
+function allCollectionItems(){
+ const unique=new Map();
+ const key=i=>foldName(i.name)+"::"+i.cat;
+ for(const entry of [...catalog,...externalCatalog]){
+  if(!entry.name||!entry.cat)continue;
+  if(slot().spoilers&&entry.source_kind==="gtatown_live"&&(entry.spoiler||entry.chapter&&Number(entry.chapter)>slot().chapter))continue;
+  const k=key(entry);
+  if(!unique.has(k))unique.set(k,{...entry,status:"Offen",person:entry.character||"Beide",risk:entry.risk||"Unbekannt",fromCatalog:true});
+ }
+ for(const mine of slot().items){
+  if(!safe(mine))continue;
+  const k=key(mine);
+  const old=unique.get(k);
+  if(old)unique.set(k,{...old,...mine,sourceId:mine.sourceId||old.id,fromCatalog:true});
+  else unique.set(k,{...mine,fromCatalog:false});
+ }
+ return [...unique.values()];
+}
+function potentialLossWarning(i){
+ if(["Einmalig","Verpassbar"].includes(i.risk))return "WARNUNG: Als einmalig oder verpassbar markiert. Nicht abgeben, bevor du die Wiederbeschaffbarkeit geprüft hast.";
+ if(i.risk==="Unbekannt"||!i.risk)return "ACHTUNG: Wiederbeschaffbarkeit ungeprüft. Ein Verkauf oder Verlust könnte endgültig sein. Nicht als sicher einstufen.";
+ if(i.risk==="Selten"||i.risk==="Vermutlich wiederbeschaffbar")return "ACHTUNG: Wiederbeschaffung nicht garantiert. Vor einer Abgabe prüfen.";
+ return "Laut erfasster Einstufung wiederbeschaffbar. Quelle und Sondervariante vor Verkauf überprüfen.";
+}
+function setCollectionStatus(i,next){
+ const prior=i.status||"Offen";
+ if(prior===next)return;
+ if(["Verkauft","Verpasst"].includes(next)){
+  if(!confirm(potentialLossWarning(i)+"\\n\\nTrotzdem als "+next+" markieren?")){render();return}
+ }
+ mutate(()=>{
+  const rows=slot().items;
+  const k=foldName(i.name)+"::"+i.cat;
+  let old=rows.find(x=>x.sourceId===i.sourceId||x.sourceId===i.id)||rows.find(x=>foldName(x.name)+"::"+x.cat===k);
+  if(old){old.status=next;old.lastSeenAt=new Date().toISOString();if(!old.sourceId&&i.fromCatalog)old.sourceId=i.sourceId||i.id}
+  else if(next!=="Offen"){rows.push({id:"owned-"+(i.sourceId||i.id),sourceId:i.sourceId||i.id,name:i.name,cat:i.cat,cls:i.cls||"",person:i.person||"Beide",risk:i.risk||"Unbekannt",status:next,chapter:0,notes:i.notes||i.location||"",source:i.source_kind||"Katalog",lastSeenAt:new Date().toISOString()})}
+ });
+ if(["Entdeckt","Besessen"].includes(next)&&i.risk!=="Wiederbeschaffbar"){notice="Gespeichert. "+potentialLossWarning(i);const n=$("collectionNotice");if(n)n.textContent=notice}
+}
+function collectionItemHtml(i){
+ const current=i.status||"Offen";
+ const detail=i.notes||i.location||"";
+ const alertColor=i.risk==="Wiederbeschaffbar"?"ok":"warn";
+ return '<article><div class="row"><b>'+esc(i.name)+'</b><span class="tag '+alertColor+'">'+esc(i.risk||"Unbekannt")+'</span></div><small>'+esc(i.cat)+(i.cls?" · "+esc(i.cls):"")+'</small>'+
+ (detail?'<p class="muted">'+esc(detail.slice(0,240))+'</p>':"")+
+ '<div class="row"><label>Status <select data-collection-status="'+esc(i.id)+'" data-collection-name="'+esc(i.name)+'" data-collection-cat="'+esc(i.cat)+'">'+options(statuses,current)+'</select></label><button data-collection-risk="'+esc(i.id)+'" data-collection-name="'+esc(i.name)+'" data-collection-cat="'+esc(i.cat)+'">⚠ Prüfen</button></div>'+
+ (current==="Besessen"||current==="Entdeckt"?'<p class="muted warn">⚠ '+esc(potentialLossWarning(i))+'</p>':"")+'</article>';
+}
 function itemHtml(i){return '<article><div class="row"><b>'+esc(i.name)+'</b><button data-edit="'+esc(i.id)+'">Bearbeiten</button></div><small>'+esc(i.cat)+' · '+esc(i.person||"Unklar")+'</small><p><span class="tag '+(protectedItem(i)?"warn":"")+'">'+esc(i.risk)+'</span><span class="tag">'+esc(i.status)+'</span>'+(i.score?'<span class="tag">Wertung '+esc(i.score)+'/10</span>':"")+'</p>'+(i.notes?'<p class="muted">'+esc(i.notes)+'</p>':"")+(i.photo?.startsWith("data:image/")?'<img class="photo" src="'+esc(i.photo)+'">':"")+'<div class="row"><select data-status="'+esc(i.id)+'">'+options(statuses,i.status)+'</select>'+(i.cat==="Fahrzeuge"||i.cat==="Waffen & Ausrüstung"?'<button data-sale="'+esc(i.id)+'">Prüfen</button>':"")+'</div></article>'}
 function bindItems(){document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>edit(b.dataset.edit));document.querySelectorAll("[data-sale]").forEach(b=>b.onclick=()=>sale(b.dataset.sale));document.querySelectorAll("[data-status]").forEach(b=>b.onchange=()=>mark(b.dataset.status,b.value))}
 function stopCamera(){if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null}}
@@ -149,8 +197,8 @@ html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kap
 html+='<section><div class="row"><h2>📚 Gesamtkatalog</h2><b class="ok">'+(catalog.length||"…")+' lokal</b></div><p>'+externalCatalog.length+' zusätzlich per GTA-Town-API · '+(catalog.length+externalCatalog.length)+' insgesamt verfügbar</p><p class="muted">'+esc(catalogError||"Lokal geladene Einträge sind unabhängig von deinem Spielstand. Neue Inhalte musst du nicht manuell anlegen.")+'</p><button class="primary" data-go="catalog">Im Katalog suchen</button></section>';
 html+='<section><h2 class="warn">⚠ '+items.filter(i=>protectedItem(i)&&!completed(i)).length+' bekannte offene Risiken</h2><p class="muted">'+items.filter(i=>i.risk==="Unbekannt"&&!completed(i)).length+' deiner Einträge haben noch ungeprüfte Wiederbeschaffbarkeit. Null bekannte Risiken bedeutet NICHT, dass nichts verpassbar ist.</p><button class="primary" data-go="warn">Risiken prüfen</button></section><h2>Alle Kategorien</h2><p class="muted">Die große Zahl zeigt bekannte Katalogeinträge, nicht deinen Besitz. Auf eine Kategorie tippen, um deren Katalog zu öffnen.</p><div class="grid">'+categories.map(c=>{const a=items.filter(i=>i.cat===c);const available=[...catalog,...externalCatalog].filter(i=>i.cat===c);const known=new Set(available.map(i=>foldName(i.name)));return '<button data-catalog-category="'+esc(c)+'"><b>'+esc(c)+'</b><br><small>'+available.length+' im Katalog · '+a.filter(completed).length+' besessen/erledigt</small>'+(a.length?'<br><small>'+a.length+' persönlich erfasst</small>':'')+'</button>'}).join("")+'</div><section><div class="row"><b>Dein Spielstand</b><button data-go="items">Meine Sammlung öffnen</button></div><p class="muted">'+done+' von '+items.length+' eigenen Einträgen als besessen/erledigt markiert. Nicht mit dem gesamten GTA-Spielfortschritt gleichzusetzen.</p></section>';
 }else if(tab==="items"||tab==="warn"){
-html+='<section><div class="row"><b>Dein persönlicher Spielstand</b><button data-go="catalog" class="primary">📚 Gesamtkatalog öffnen</button></div><p class="muted">Die hier gezeigten Einträge sind nur deine notierten Funde, nicht alle Fahrzeuge aus der Datenbank.</p></section>';
-html+='<section><input id="q" style="width:100%" placeholder="Namen suchen…" value="'+esc(q)+'"><div class="row"><select id="category"><option value="">Alle Kategorien</option>'+options(categories,category)+'</select><select id="filter"><option value="">Alle Zustände</option>'+options(statuses,statusFilter)+'</select><select id="person"><option value="">Alle Charaktere</option>'+options(["Jason","Lucia","Beide","Unklar"],personFilter)+'</select></div></section><div id="results"></div>';
+html+='<section><h2>Deine gesamte Sammlung</h2><p class="muted">Alle bekannten Katalogeinträge sind hier sichtbar. Offen = noch nicht markiert. Entdeckt = gesehen/gefunden. Besessen = tatsächlich registriert oder dauerhaft übernommen. Die Angaben zum Verlustrisiko sind nur so zuverlässig wie die Quellen.</p><div id="collectionNotice" class="warn"></div></section>';
+html+='<section><input id="q" style="width:100%" placeholder="Name im gesamten Katalog suchen…" value="'+esc(q)+'"><div class="row"><select id="category"><option value="">Alle Kategorien</option>'+options(categories,category)+'</select><select id="filter"><option value="">Alle Zustände</option>'+options(statuses,statusFilter)+'</select><select id="person"><option value="">Alle Charaktere</option>'+options(["Jason","Lucia","Beide","Unklar"],personFilter)+'</select></div></section><div id="results"></div><button id="collectionMore" style="width:100%;display:none">Weitere anzeigen</button>';
 }else if(tab==="catalog"){
 html+='<section><h2>Fahrzeug- & Gegenstandskatalog</h2><p class="muted">Lokaler Katalog: '+catalog.length+' Einträge · GTA Town: '+externalCatalog.length+' API-Einträge</p><p class="muted">'+esc(externalStatus)+'</p><button id="syncTown" class="primary" '+(externalFetching?'disabled':'')+'>↻ GTA Town aktualisieren</button><p class="muted">Der externe API-Abruf erfolgt im Browser und kann durch CORS-Einstellungen des Anbieters blockiert werden. Dein eigener Fortschritt bleibt unabhängig davon erhalten.</p><input id="catalogQuery" placeholder="Fahrzeug, Waffe, Mission …" value="'+esc(catalogQuery)+'" style="width:100%"><p><select id="catalogCategory">'+options(["Alle",...categories],catalogCategory||"Alle")+'</select></p><p class="muted">Verpassbarkeit und Wiederbeschaffbarkeit sind weiterhin unbekannt. Missionsnamen aus späteren Kapiteln werden ausgeblendet, sofern die Quelle sie entsprechend kennzeichnet.</p></section><div id="catalogResults"></div><section><small>Lokaler Katalog: <a href="https://github.com/outlawdb/datasets" target="_blank" rel="noopener">outlawdb, CC BY-SA 3.0</a>. Externe Einträge: <a href="https://gtatown.com/creators/data" target="_blank" rel="noopener">Data: GTA Town</a> (jeweilige Detailquelle wird direkt beim Eintrag verlinkt). Keine offizielle Rockstar-Datenbank.</small></section>';
 }else if(tab==="scan"){
@@ -164,10 +212,29 @@ html+='<section><h2>'+(editing?"Eintrag bearbeiten":"Fund hinzufügen")+'</h2><f
 }else if(tab==="settings"){
 html+='<section><h2>Spielstände</h2><select id="slot">'+options(Object.keys(db.slots),db.active)+'</select> <input id="newslot" placeholder="Neuer Spielstand" style="max-width:170px"> <button id="create">Anlegen</button></section><section><h2>Spoilerschutz</h2><label>Aktuelles Kapitel <input id="chapter" type="number" min="1" value="'+data.chapter+'"></label><p><label><input id="spoilers" type="checkbox" '+(data.spoilers?"checked":"")+'> Spätere Kapitel ausblenden</label></p></section><section><h2>Datensicherung</h2><button id="export">JSON exportieren</button><label class="field">Backup importieren<input id="import" type="file" accept=".json,application/json"></label><button id="undo">Letzte Änderung rückgängig</button><p class="muted">Speicherung nur im Browser auf diesem Gerät. Neue Website-Adresse = anderer Speicher. Regelmäßig Backup exportieren.</p></section><section><p class="warn">Wichtig: Dieser Katalog ist unvollständig; Risikomarkierungen sind keine Garantie für sichere Verkäufe. Keine PS5-Synchronisierung und keine automatische Fotoerkennung.</p></section>';
 }
-$("root").innerHTML=html;document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{category=b.dataset.category;tab="items";render()});document.querySelectorAll("[data-catalog-category]").forEach(b=>b.onclick=()=>{catalogCategory=b.dataset.catalogCategory;catalogQuery="";tab="catalog";render()});document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});
+$("root").innerHTML=html;document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{category=b.dataset.category;tab="items";render()});document.querySelectorAll("[data-catalog-category]").forEach(b=>b.onclick=()=>{category=b.dataset.catalogCategory;q="";statusFilter="";collectionLimit=80;tab="items";render()});document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});
 if(tab==="items"||tab==="warn"){
-const results=()=>{$("results").innerHTML=items.filter(i=>(tab!=="warn"||i.risk!=="Wiederbeschaffbar")&&(!category||i.cat===category)&&(!statusFilter||i.status===statusFilter)&&(!personFilter||i.person===personFilter||i.person==="Beide")&&i.name.toLowerCase().includes(q.toLowerCase())).map(itemHtml).join("")||'<p class="muted">Keine Treffer.</p>';bindItems()};
-$("q").oninput=e=>{q=e.target.value;results()};$("category").onchange=e=>{category=e.target.value;results()};$("filter").onchange=e=>{statusFilter=e.target.value;results()};$("person").onchange=e=>{personFilter=e.target.value;results()};results();
+const results=()=>{
+ const all=allCollectionItems();
+ const subset=all.filter(i=>(tab!=="warn"||i.risk!=="Wiederbeschaffbar"&&((i.status!=="Offen"||i.risk==="Einmalig"||i.risk==="Verpassbar")))&&(!category||i.cat===category)&&(!statusFilter||i.status===statusFilter)&&(!personFilter||i.person===personFilter||i.person==="Beide")&&i.name.toLowerCase().includes(q.toLowerCase()));
+ const selected=subset.slice(0,collectionLimit);
+ $("results").innerHTML='<p class="muted">'+subset.length+' Einträge · '+subset.filter(i=>i.status==="Entdeckt").length+' entdeckt · '+subset.filter(i=>i.status==="Besessen").length+' besessen</p>'+
+ (selected.map(collectionItemHtml).join("")||'<p class="muted">Keine Treffer. Prüfe Suchbegriff, Kategorie oder Spoilerfilter.</p>');
+ const more=$("collectionMore");more.style.display=subset.length>collectionLimit?"block":"none";more.onclick=()=>{collectionLimit+=80;results()};
+ $("results").querySelectorAll("[data-collection-status]").forEach(b=>b.onchange=()=>{
+ const entry=all.find(i=>i.id===b.dataset.collectionStatus&&i.name===b.dataset.collectionName&&i.cat===b.dataset.collectionCat)||all.find(i=>i.name===b.dataset.collectionName&&i.cat===b.dataset.collectionCat);
+ if(entry)setCollectionStatus(entry,b.value);
+ });
+ $("results").querySelectorAll("[data-collection-risk]").forEach(b=>b.onclick=()=>{
+ const entry=all.find(i=>i.id===b.dataset.collectionRisk&&i.name===b.dataset.collectionName&&i.cat===b.dataset.collectionCat)||all.find(i=>i.name===b.dataset.collectionName&&i.cat===b.dataset.collectionCat);
+ if(entry)alert(entry.name+"\\n\\n"+potentialLossWarning(entry)+(entry.location?"\\nFundort: "+entry.location:"")+(entry.notes?"\\n"+entry.notes:""));
+ });
+};
+$("q").oninput=e=>{q=e.target.value;collectionLimit=80;results()};
+$("category").onchange=e=>{category=e.target.value;collectionLimit=80;results()};
+$("filter").onchange=e=>{statusFilter=e.target.value;collectionLimit=80;results()};
+$("person").onchange=e=>{personFilter=e.target.value;collectionLimit=80;results()};
+results();
 }
 
 if(tab==="catalog"){
@@ -230,6 +297,6 @@ $("import").onchange=async e=>{try{const imported=JSON.parse(await e.target.file
 $("undo").onclick=undo;
 }
 }
-fetch("/catalog.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>{if(!Array.isArray(x.items))throw Error("Ungültiges Format");catalog=x.items;catalogError="";if(tab==="catalog"||tab==="home")render()}).catch(()=>{catalogError="Katalog konnte nicht geladen werden – bitte Online-Verbindung prüfen.";if(tab==="catalog"||tab==="home")render()});
+fetch("/catalog.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>{if(!Array.isArray(x.items))throw Error("Ungültiges Format");catalog=x.items;catalogError="";if(tab==="catalog"||tab==="home"||tab==="items"||tab==="warn")render()}).catch(()=>{catalogError="Katalog konnte nicht geladen werden – bitte Online-Verbindung prüfen.";if(tab==="catalog"||tab==="home")render()});
 render();document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCamera()});if("serviceWorker"in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 </script></body></html>
