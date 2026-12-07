@@ -1,5 +1,5 @@
 // Public GTA Atlas data. GTA Atlas CC BY-SA 4.0: https://atlasgta.com/data/
-const ALLOWED=new Set(["missions","collectibles","completion","trophies","weapons","vehicles","properties","animals"]);
+const ALLOWED=new Set(["missions","collectibles","completion","trophies","weapons","vehicles","properties","animals","locations","interiors","cheats","characters"]);
 const GANG=new Set(["vehicles","weapons","radio","stores","animals"]);
 exports.handler=async(event)=>{
  const which=String(event.queryStringParameters?.set||"").toLowerCase();
