@@ -78,7 +78,7 @@ const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slot=()=>db.slots[db.active];
 const safe=(i)=>!slot().spoilers||!i.chapter||Number(i.chapter)<=Number(slot().chapter);
-const completed=i=>["Besessen","Erledigt"].includes(i.status);
+const completed=i=>progressOf(i).completed;
 const protectedItem=i=>["Einmalig","Verpassbar"].includes(i.risk);
 const shown=()=>slot().items.filter(safe);
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected ':'')+'value="'+esc(x)+'">'+esc(x)+'</option>').join("");
@@ -144,11 +144,76 @@ function collectionItemHtml(i){
  (current==="Besessen"||current==="Entdeckt"?'<p class="muted warn">⚠ '+esc(potentialLossWarning(i))+'</p>':"")+'</article>';
 }
 
+
+/* Category-aware personal progress. Keep existing save data and the legacy status
+   field readable for backward-compatible imports; never edit reference catalog entries. */
+function progressOf(i){
+ const p=i.progress||{},legacy=i.status||"Offen",vehicle=i.cat==="Fahrzeuge";
+ return {discovered:p.discovered??["Entdeckt","Besessen","Erledigt","Verkauft","Verpasst"].includes(legacy),
+ owned:p.owned??(legacy==="Besessen"),completed:p.completed??(legacy==="Erledigt"||(!vehicle&&["Entdeckt","Besessen"].includes(legacy))),
+ sold:p.sold??(vehicle&&legacy==="Verkauft"),lost:p.lost??(legacy==="Verpasst"),riskFlagged:!!p.riskFlagged};
+}
+function categoryProgressType(cat){
+ if(cat==="Fahrzeuge")return "vehicle";
+ if(["Hauptmissionen","Nebenmissionen","Aktivitäten","Trophäen"].includes(cat))return "task";
+ if(["Waffen & Ausrüstung","Sammelobjekte"].includes(cat))return "found";
+ if(cat==="Orte")return "discovered";
+ return "unlocked";
+}
+function isTracked(i){const p=progressOf(i);return i.cat==="Fahrzeuge"?p.discovered||p.owned:categoryProgressType(i.cat)==="task"?p.completed:p.completed||p.discovered}
+function countOwned(items){return items.filter(i=>progressOf(i).owned).length}
+function progressMarkup(items){
+ const total=items.length;
+ if(!total)return '<small class="muted">Noch keine Katalogdaten</small>';
+ const bar=(n,caption)=>'<span class="guide-count">'+n+' / '+total+' '+caption+'</span><span class="guide-progress"><i style="width:'+Math.round(n*100/total)+'%"></i></span>';
+ return items[0].cat==="Fahrzeuge"?bar(items.filter(i=>progressOf(i).discovered).length,"entdeckt")+bar(countOwned(items),"im Besitz")
+ :bar(items.filter(isTracked).length,categoryProgressType(items[0].cat)==="task"?"erledigt":categoryProgressType(items[0].cat)==="found"?"gefunden":"gesammelt");
+}
+function getProgressRow(i){
+ const rows=slot().items,key=foldName(i.name)+"::"+i.cat;
+ let mine=rows.find(x=>x.sourceId&&(x.sourceId===i.sourceId||x.sourceId===i.id))||rows.find(x=>foldName(x.name)+"::"+x.cat===key);
+ if(!mine){mine={id:"progress-"+(i.sourceId||i.id),sourceId:i.sourceId||i.id,name:i.name,cat:i.cat,status:"Offen"};rows.push(mine)}
+ return mine;
+}
+function setProgressFlag(i,flag,on){
+ mutate(()=>{
+  const mine=getProgressRow(i),p={...progressOf(mine),[flag]:on};
+  if(flag==="owned"&&on){p.discovered=true;p.sold=false;p.lost=false}
+  if((flag==="sold"||flag==="lost")&&on){p.discovered=true;p.owned=false;if(flag==="sold")p.lost=false;else p.sold=false}
+  if(flag==="discovered"&&!on){p.owned=false;p.sold=false;p.lost=false}
+  mine.progress=p;mine.lastSeenAt=new Date().toISOString();
+  if(flag==="discovered"&&on&&!mine.discoveredAt)mine.discoveredAt=mine.lastSeenAt;
+  mine.status=i.cat==="Fahrzeuge"?(p.owned?"Besessen":p.sold?"Verkauft":p.lost?"Verpasst":p.discovered?"Entdeckt":"Offen"):p.completed?"Erledigt":p.discovered?"Entdeckt":"Offen";
+ });
+}
+function progressControls(i){
+ const p=progressOf(i),type=categoryProgressType(i.cat);
+ const check=(flag,label,active)=>'<label class="progress-check"><input type="checkbox" data-progress-flag="'+flag+'" '+(active?"checked":"")+'><span>'+esc(label)+'</span></label>';
+ const main=type==="vehicle"?check("discovered","Entdeckt",p.discovered)+check("owned","Im Besitz",p.owned)+check("sold","Verkauft",p.sold)+check("lost","Verloren",p.lost)
+ :type==="task"?check("completed","Abgeschlossen",p.completed):type==="discovered"?check("discovered","Entdeckt",p.discovered)
+ :check("completed",type==="found"?"Gefunden":"Gesammelt / freigeschaltet",p.completed);
+ return '<div class="progress-controls">'+main+check("riskFlagged","Persönlich als riskant markieren",p.riskFlagged)+'</div>';
+}
+async function setItemPhoto(i,file){
+ if(!file)return;
+ try{const data=await fromFile(file);mutate(()=>{const mine=getProgressRow(i);mine.photo=data;mine.lastSeenAt=new Date().toISOString()})}
+ catch(e){alert("Foto konnte nicht gespeichert werden: "+e.message)}
+}
+function saveItemNotes(i,notes){
+ mutate(()=>{const mine=getProgressRow(i);mine.userNotes=notes;mine.lastSeenAt=new Date().toISOString()});
+}
+function isRisky(i){return progressOf(i).riskFlagged||i.missable===true||["Einmalig","Verpassbar"].includes(i.risk)&&recoveryInfo(i).verified}
+function matchesBrowseFilter(i,filter){
+ const p=progressOf(i);
+ return filter==="Alle"||filter==="Entdeckt"&&isTracked(i)||filter==="Nicht entdeckt"&&!isTracked(i)||filter==="Im Besitz"&&p.owned||filter==="Riskant"&&isRisky(i)||filter==="Missable"&&i.missable===true;
+}
+function vehicleGroup(i){return isStandout(i)?standoutGroup(i):String(i.cls||i.type||"Nicht zugeordnet").trim()||"Nicht zugeordnet"}
+
 function resetBrowser(categoryName=""){browseCategory=categoryName;browseType="";browseGroup="";browseItem="";browseQuery="";browsePageSize=60;browseFilter="Alle"}
 function isStandout(item){return item.vehicle_collection==="Standouts"||item.source_kind==="user_screenshot"&&item.cat==="Fahrzeuge"||item.id==="verified-vanessas-growler"}
 function standoutGroup(item){return item.standout_group||"Nicht zugeordnet"}
 function browseDisplayCategory(cat){return cat==="Fahrzeuge"?"Vehicles":cat==="Waffen & Ausrüstung"?"Weapons":cat}
-function countProgress(items){return items.filter(i=>i.status==="Entdeckt"||i.status==="Besessen"||i.status==="Erledigt").length}
+function countProgress(items){return items.filter(isTracked).length}
 function guideCategoryIcon(name){
  const icons={"Fahrzeuge":"🚗","Vehicles":"🚗","Standouts":"🏎️","Mudder":"🚙","Ultra-Luxe":"💎","Ripped & Shredded":"🏁","Standardfahrzeuge":"🚘","Waffen & Ausrüstung":"🔫","Weapons":"🔫","Fahrzeugmods":"🔧","Waffenaufsätze":"🔩","Waffenlackierungen":"🎨","Hauptmissionen":"🎯","Nebenmissionen":"📋","Tattoos":"🖋️","Make-up":"💄","Masken":"🎭","Brillen":"🕶️","Kleidung":"👕","Outfits":"👗","Frisuren & Bärte":"💇","Schmuck & Accessoires":"💍","Sammelobjekte":"🗺️","Aktivitäten":"🎮","Trophäen":"🏆","Immobilien":"🏠","Tiere":"🐊","Geschäfte":"🏪","Radio & Musik":"🎵","Orte":"📍","Charaktere":"👥","Cheats & Freischaltungen":"🔑","Oberteile":"👚","Unterteile":"👖","Schuhe":"👟","Kopfbedeckungen":"🎩","Jacken & Mäntel":"🧥","Kleider & Anzüge":"👗","Unterwäsche & Bademode":"🩱","Sonstige Kleidung":"🧵"};
  return icons[name]||"📦";
@@ -175,7 +240,7 @@ function providerImage(record,base){
  return "";
 }
 function imageFromCatalog(item){
- const candidates=[item.image_url,item.imageUrl,item.image,item.thumbnail,item.thumbnail_url,item.photo_url,item.photo];
+ const candidates=[item.image_url,item.imageUrl,item.image,item.thumbnail,item.thumbnail_url,item.photo_url];
  for(const c of candidates){
   const u=typeof c==="string"?c:typeof c==="object"&&c?c.url||c.src:"";
   if(typeof u==="string"&&/^https:\/\//i.test(u))return u;
@@ -188,15 +253,14 @@ function itemVisual(item,large=false){
  const glyph=guideCategoryIcon(item.cat);
  return '<div class="gallery-image"'+(large?' style="height:225px;margin:10px 0"':'')+'><span class="gallery-placeholder">'+glyph+'</span>'+
  (url?'<img alt="'+esc(item.name)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(url)+'" onerror="this.remove()">':"")+
- (!large?'<span class="gallery-state '+(item.status==="Besessen"?"owned":item.status==="Entdeckt"?"discovered":"")+'">'+esc(item.status||"Offen")+'</span>':"")+'</div>';
+ (!large?'<span class="gallery-state '+(progressOf(item).owned?"owned":isTracked(item)?"discovered":"")+'">'+esc(progressOf(item).owned?"Im Besitz":isTracked(item)?"✓ Erfasst":"Offen")+'</span>':"")+'</div>';
 }
 function galleryCard(item){
- const name=esc(item.name),cat=esc(item.cat),status=item.status||"Offen";
- return '<article class="gallery-card">'+itemVisual(item)+
- '<span class="gallery-title">'+name+'</span><p class="gallery-subtitle">'+esc(item.maker||item.cls||item.person||item.cat)+'</p>'+
- '<div class="gallery-action"><button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-status="Entdeckt" class="'+(status==="Entdeckt"?"picked":"")+'">✓ Entdeckt</button>'+
- '<button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-status="Besessen" class="'+(status==="Besessen"?"owned":"")+'">✓ Besessen</button></div>'+
- '<button class="gallery-open" data-browse-item="'+name+'">Details & Fundort</button></article>';
+ const name=esc(item.name),cat=esc(item.cat),p=progressOf(item),type=categoryProgressType(item.cat);
+ const buttons=type==="vehicle"?'<button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-flag="discovered" class="'+(p.discovered?"picked":"")+'">✓ Entdeckt</button><button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-flag="owned" class="'+(p.owned?"owned":"")+'">✓ Im Besitz</button>'
+ :'<button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-flag="'+(type==="discovered"?"discovered":"completed")+'" class="'+(isTracked(item)?"picked":"")+'">✓ '+(type==="task"?"Abgeschlossen":type==="found"?"Gefunden":type==="discovered"?"Entdeckt":"Gesammelt")+'</button>';
+ return '<article class="gallery-card">'+itemVisual(item)+'<span class="gallery-title">'+name+'</span><p class="gallery-subtitle">'+esc(item.maker||item.cls||item.person||item.cat)+'</p>'+
+ '<div class="gallery-action">'+buttons+'</div><button class="gallery-open" data-browse-item="'+name+'">Details & Fundort</button></article>';
 }
 const guideSections=[
  {title:"Autos & Garage",categories:["Fahrzeuge","Fahrzeugmods"]},
@@ -214,11 +278,8 @@ function guideSectionHtml(rows,attributes){
  }).join("");
 }
 function browseButtonHtml(title,rows,attrs,description=""){
- const fraction=rows.length?Math.round(countProgress(rows)*100/rows.length):0;
- return '<button class="guide-tile" '+attrs+'><span class="guide-icon">'+guideCategoryIcon(title)+'</span>'+
- '<span class="guide-name">'+esc(title)+'</span><span class="guide-count">'+countProgress(rows)+' / '+rows.length+'</span>'+
- '<span class="guide-progress"><i style="width:'+fraction+'%"></i></span>'+
- (description?'<small>'+esc(description)+'</small>':"")+'</button>';
+ return '<button class="guide-tile" '+attrs+'><span class="guide-icon">'+guideCategoryIcon(title)+'</span><span class="guide-name">'+esc(title)+'</span>'+
+ progressMarkup(rows)+(description?'<small>'+esc(description)+'</small>':"")+'</button>';
 }
 function renderBrowse(){
 const root=$("browseRoot");if(!root)return;
@@ -266,7 +327,7 @@ root.querySelectorAll("[data-browse-type]").forEach(b=>b.onclick=()=>{browseType
 root.querySelectorAll("[data-browse-group]").forEach(b=>b.onclick=()=>{browseGroup=b.dataset.browseGroup;browseItem="";renderBrowse()});
 root.querySelectorAll("[data-browse-item]").forEach(b=>b.onclick=()=>{browseItem=b.dataset.browseItem;renderBrowse()});
 root.querySelectorAll("[data-browse-filter]").forEach(b=>b.onclick=()=>{browseFilter=b.dataset.browseFilter;renderBrowse()});
-root.querySelectorAll("[data-quick-status]").forEach(b=>b.onclick=()=>{const i=all.find(x=>x.name===b.dataset.quickName&&x.cat===b.dataset.quickCat);if(i)setCollectionStatus(i,b.dataset.quickStatus)});
+root.querySelectorAll("[data-quick-flag]").forEach(b=>b.onclick=()=>{const i=all.find(x=>x.name===b.dataset.quickName&&x.cat===b.dataset.quickCat);if(i)setProgressFlag(i,b.dataset.quickFlag,!progressOf(i)[b.dataset.quickFlag])});
 root.querySelectorAll("[data-quick-risk]").forEach(b=>b.onclick=()=>{const i=all.find(x=>x.name===b.dataset.quickRisk&&x.cat===b.dataset.quickCat);if(i)alert(potentialLossWarning(i))});
 if($("browseSearch"))$("browseSearch").oninput=e=>{const position=e.target.selectionStart;browseQuery=e.target.value;browsePageSize=60;renderBrowse();const field=$("browseSearch");field.focus();field.setSelectionRange(position,position)};
 if($("browseMore"))$("browseMore").onclick=()=>{browsePageSize+=60;renderBrowse()};
