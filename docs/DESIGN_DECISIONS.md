@@ -17,6 +17,22 @@ Spoilerarmer, mobil nutzbarer Completionist-Guide für GTA VI, angelehnt an die 
 - Hierarchische Navigation wie im Spiel, z. B. **Sammlung → Vehicles/Fahrzeuge → Standouts → Ultra-Luxe/Mudder/Ripped & Shredded → konkretes Fahrzeug**. Spielinterne Gruppennamen beibehalten, soweit korrekt belegt. Kleider-/Kosmetik-Untergruppen analog.
 - Galerie mit echten Vorschaubildern, Karten, Suche/Filtern und direkt bedienbaren Fortschrittshäkchen.
 
+## Finale Navigationsentscheidung (08.12.2026)
+
+**Verbindliche Zielnavigation (3 Hauptpunkte):**
+
+1. **📚 Sammlung** – zugleich Startseite, Übersicht und Katalog. Oben kompakter Fortschritt für den aktiven Spielstand; darunter Kategorien, Unterkategorien, Gegenstandskarten, Suche und Filter. Keine zusätzliche Übersichtsseite mit denselben Kategorie-Kacheln und kein separater Katalog-Tab.
+2. **📷 Kamera** – als bestehende eigenständige Erfassungsfunktion vorerst erhalten: Screenshot/Handyfoto aufnehmen oder hochladen, Katalogeintrag zuordnen und den *persönlichen* Fortschritt aktualisieren. Kein „selber erfasst“-Katalog als Parallelstruktur. Wenn Kamerafunktionen künftig komplett direkt in der Sammlung aufgehen, darf dieser Tab entfallen, ohne die Foto-Funktion zu streichen.
+3. **⚙ Einstellungen** – Spielstandverwaltung, Datenquellen und Aktualisierung, Import/Export, technische Informationen und Versionsnummer.
+
+**Aus der Hauptnavigation entfernen:** „Übersicht“ (geht in Sammlung auf), „Quests“ (hinfällig), eigenständiger doppelter „Katalog“ (falls sichtbar) sowie eigenständige redundante Statistikseiten. Vorhandene Spielstands-/Fortschrittsdaten nicht entfernen. Missionen nur bei vorhandener vertrauenswürdiger Datenquelle als Katalogobjekte, nicht als eigenes Quest-Menü. „Optionale Aufträge“ und „Verpassbare Inhalte“ bleiben als unbelegte Kategorien ausdrücklich entfernt; die Missable-/Risiko-Eigenschaft eines belegten Items und ein entsprechender Filter bleiben zulässig.
+
+**Konkrete Sammlung-Startseite:** Spielstand und aussagekräftige zusammengefasste Fortschrittsanzeige direkt **über** den Kategorie-Kacheln (kein zusätzlicher Klick auf „Sammlung durchstöbern“). Kategorien mit Zähler/Balken, verschachtelte Unterkategorien nach tatsächlicher Spielhierarchie und Detailkarten mit zugeordnetem Katalogbild. Nur vorhandene Katalogdaten zählen; keine 0/0-Platzhalter als Fortschrittsangabe. Filter: entdeckt, nicht entdeckt, im Besitz (nur passende Kategorien), riskant und missable.
+
+**Daten- und Statusprinzip gilt unverändert:** zentraler Katalog und persönlicher Layer pro Spielstand; Kategorien erhalten passende Marker. Fahrzeuge: entdeckt und im Besitz separat, verkauft/verloren bei Bedarf. Waffen: gefunden (ein Häkchen), kein Verkauf/unnötiger Besitzstatus. Referenzbild und eigenes Foto separat.
+
+**Umsetzungsstatus bei Beschluss:** Diese Navigation ist die **entschiedene Zielansicht**, aber beim letzten Code-Check hatte `index.html` noch „Übersicht“, „Sammlung“, „Kamera“, „Quests“ und „Einstellungen“ als Tabs. Die bloße Dokumentation ist **keine Implementierung** oder Bestätigung eines Netlify-Deployments. Nach Änderung: Spielstände sichern, Navigation testen, Git-Commit und Live-Deploy separat prüfen.
+
 ## Datenmodell: Katalog UND Fortschritt strikt trennen (entschieden)
 
 **Ein zentraler Katalogdatensatz pro Item** (möglichst stabile ID):
