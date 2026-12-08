@@ -98,7 +98,10 @@ function allCollectionItems(){
   if(!entry.name||!entry.cat||!collectionVisible(entry))continue;
   if(slot().spoilers&&(entry.spoiler&&(!entry.chapter||Number(entry.chapter)>slot().chapter)||entry.chapter&&Number(entry.chapter)>slot().chapter))continue;
   const k=key(entry);
-  if(!unique.has(k))unique.set(k,{...entry,catalogPhoto:entry.photo||"",status:"Offen",person:entry.person||entry.character||"Beide",risk:entry.risk||"Unbekannt",fromCatalog:true});
+  if(!unique.has(k)){
+   const {photo:referencePhoto,...referenceData}=entry;
+   unique.set(k,{...referenceData,catalogPhoto:referencePhoto||"",status:"Offen",person:entry.person||entry.character||"Beide",risk:entry.risk||"Unbekannt",fromCatalog:true});
+  }
   else {
    const previous=unique.get(k);
    // Match on name+category: augment the item with a genuine image supplied by
