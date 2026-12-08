@@ -134,6 +134,23 @@ Auf Kacheln nur **passende** Buttons und Fortschrittsbegriffe anzeigen. Gewünsc
 - Insbesondere bisherige README-Aussagen zu **universellen** „Entdeckt/Besessen“-Buttons sind ein **historischer Ist-Stand**, nicht das künftig gewünschte UX-Verhalten.
 - Bei jeder neuen Änderung: erst diese Datei lesen; Entscheidungen und begründete Änderungen hier aktualisieren; Code und Fortschrittsdaten prüfen; git committen; Deploymentstatus getrennt berichten.
 
+
+## Implementierungsstand – Korrekturen am 08.12.2026 (nach Nutzerfeedback)
+
+**Im GitHub-Quellcode implementiert (noch nicht zwingend auf der Live-Site):**
+- Hauptnavigation auf **Sammlung / Kamera / Einstellungen** reduziert, Start ist die Sammlung; Übersicht und Quests nicht mehr als Tabs. Siehe `index.html`.
+- Kategorien und Fahrzeuguntergruppen: Standouts aus `vehicle_collection`, belegte Gruppen aus `standout_group` (z. B. Ultra-Luxe, Mudder, Ripped & Shredded); Standardfahrzeuge nach tatsächlich vorhandenem `cls`/Fahrzeugklasse statt einer riesigen flachen Liste. Ungeprüfte Standout-Untergruppe bleibt „Nicht zugeordnet“, niemals frei erfunden.
+- Fortschrittsfelder in Sammlungskarten und Einzelansicht **nach Kategorie**; unabhängige Häkchen für Fahrzeuge (entdeckt, im Besitz, verkauft/verloren) und z. B. ein „Gefunden“-Häkchen bei Waffen. Neue `progress`-Flags werden zusätzlich im vorhandenen lokalen Spielstand gespeichert; historische `status`-Werte bleiben lesbar. Verkauf setzt Besitz zurück, nicht Entdeckung.
+- Filter im Sammlungsbrowser: entdeckt, nicht entdeckt, im Besitz (nur Fahrzeuge), riskant und missable. Riskant enthält explizite persönliche Markierungen sowie belegte Risiken; unbekannt ist nicht automatisch missable.
+- Einzelansicht mit Quellenbild (falls vorhanden) **plus separatem persönlichen Beweisfoto** und speicherbaren persönlichen Notizen; eigenes Foto fließt nicht in den zentralen Bildkatalog. Bei identischen Namen/Kategorien kann ein anderer Kataloganbieter fehlende Referenzbilder ergänzen. Bildzuordnung nie erraten.
+- Kategorie- und Untergruppenzähler verwenden den kategorietypischen Fortschritt, bei Fahrzeugen getrennt entdeckt/im Besitz. JavaScript-Syntax erfolgreich kompiliert; Kernfälle für Waffen, Fahrzeugverkauf und Untergruppenzuordnung getestet.
+
+**Offene Punkte und Grenzen:**
+- Der geprüfte lokale `catalog.json` enthält **nur zwei** eingebettete individuelle Bilder, für Purple Drank Emerus und DIY Chavos. Zahlreiche andere Fahrzeuge haben kein echtes nutzbares Bildfeld. Der Code zeigt vorhandene zulässige Anbieterbilder, erstellt **keine erfundenen Fahrzeugbilder**. Zusätzliche echte Bilder benötigen gesicherte Quelle, Lizenz und richtige Item-Verknüpfung.
+- Die konkrete hierarchische Gruppierung hängt vom Importkatalog ab. Unverifizierte Standout-Gruppen bleiben ausdrücklich unzugeordnet. Die Standouts-/Standardfahrzeuge-Logik ist jetzt verbessert, die Spielhierarchie kann bei neuer belegter Quelle weiter präzisiert werden.
+- **Deployment separat prüfen**: Beim Nachsehen war auf Netlify noch der Deploy vom **08.12.2026 09:51 UTC** (`025f1ae7`) veröffentlicht – älter als die GitHub-Korrekturen. Die GitHub-Commits allein machen die Änderungen auf `gta-vi-companion.netlify.app` noch nicht sichtbar.
+- Dies ist eine kompatible Frontend-Erweiterung des bestehenden lokalen Spielstandmodells, **noch keine vollständige SQL/Supabase-Migration** zu physischen `catalog_items`- und `user_progress`-Tabellen. Alte unzugeordnete Nutzereinträge werden nicht automatisch gelöscht. Deduplizierung und mehrdeutige Zuordnungen bleiben als eigene Aufgaben.
+
 ## Abnahmekriterien für die nächste Implementierung
 
 1. Waffenkarte zeigt **„Gefunden“**, nicht „Besessen/Verkauft“; nach Häkchen korrekt als gesammelt gezählt.
