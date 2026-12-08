@@ -520,7 +520,7 @@ async function detectInPhoto(){
 }
 function render(){
 $("nav").innerHTML=[["items","📚 Sammlung"],["scan","📷 Kamera"],["settings","⚙ Einstellungen"]].map(([t,n])=>'<button class="'+(tab===t?"on":"")+'" data-tab="'+t+'">'+n+'</button>').join("");
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(tab==="scan"&&b.dataset.tab!=="scan")stopCamera();tab=b.dataset.tab;if(tab==="edit"){editing=null;photo=""}notice="";render()});
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(tab==="scan"&&b.dataset.tab!=="scan")stopCamera();tab=b.dataset.tab;if(tab==="items")resetBrowser();if(tab==="edit"){editing=null;photo=""}notice="";render()});
 const data=slot(), items=shown(), done=items.filter(completed).length;
 let html=notice?'<p class="ok">'+esc(notice)+'</p>':"";
 if(tab==="items"||tab==="catalog"){
