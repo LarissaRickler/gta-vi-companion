@@ -142,10 +142,51 @@ function isStandout(item){return item.vehicle_collection==="Standouts"||item.sou
 function standoutGroup(item){return item.standout_group||"Nicht zugeordnet"}
 function browseDisplayCategory(cat){return cat==="Fahrzeuge"?"Vehicles":cat==="Waffen & Ausrüstung"?"Weapons":cat}
 function countProgress(items){return items.filter(i=>i.status==="Entdeckt"||i.status==="Besessen"||i.status==="Erledigt").length}
+function guideCategoryIcon(name){
+ const icons={"Fahrzeuge":"🚗","Vehicles":"🚗","Standouts":"🏎️","Mudder":"🚙","Ultra-Luxe":"💎","Ripped & Shredded":"🏁","Standardfahrzeuge":"🚘","Waffen & Ausrüstung":"🔫","Weapons":"🔫","Fahrzeugmods":"🔧","Waffenaufsätze":"🔩","Waffenlackierungen":"🎨","Hauptmissionen":"🎯","Nebenmissionen":"📋","Optionale Aufträge":"🗒️","Verpassbare Inhalte":"⚠️","Tattoos":"🖋️","Make-up":"💄","Masken":"🎭","Brillen":"🕶️","Kleidung":"👕","Outfits":"👗","Frisuren & Bärte":"💇","Schmuck & Accessoires":"💍","Sammelobjekte":"🗺️","Aktivitäten":"🎮","Trophäen":"🏆","Immobilien":"🏠","Tiere":"🐊","Geschäfte":"🏪","Radio & Musik":"🎵","Orte":"📍","Charaktere":"👥","Cheats & Freischaltungen":"🔑","Oberteile":"👚","Unterteile":"👖","Schuhe":"👟","Kopfbedeckungen":"🎩","Jacken & Mäntel":"🧥","Kleider & Anzüge":"👗","Unterwäsche & Bademode":"🩱","Sonstige Kleidung":"🧵"};
+ return icons[name]||"📦";
+}
+function clothingGroup(item){
+ const name=String(item.cls||"").toLowerCase();
+ if(/^(tshirt|shirt|tanktop|sweatshirt|hoodie|basetop|bodice)/.test(name))return "Oberteile";
+ if(/^(pants|shorts|skirt|basebottom)/.test(name))return "Unterteile";
+ if(/^(shoes|boots|socks)/.test(name))return "Schuhe";
+ if(/^(hat|helmet|bandana|wrap)/.test(name))return "Kopfbedeckungen";
+ if(/^(jacket|coat|vest)/.test(name))return "Jacken & Mäntel";
+ if(/^(dress|fullbody|suit)/.test(name))return "Kleider & Anzüge";
+ if(/^(bra|undies|swimsuit|swim)/.test(name))return "Unterwäsche & Bademode";
+ return "Sonstige Kleidung";
+}
+function imageFromCatalog(item){
+ const candidates=[item.image_url,item.imageUrl,item.image,item.thumbnail,item.thumbnail_url,item.photo_url,item.photo];
+ for(const c of candidates){
+  const u=typeof c==="string"?c:typeof c==="object"&&c?c.url||c.src:"";
+  if(typeof u==="string"&&/^https:\/\//i.test(u)&&/\.(?:png|jpe?g|webp|avif)(?:\?|$)/i.test(u))return u;
+  if(typeof u==="string"&&u.startsWith("data:image/")&&u.length<600000)return u;
+ }
+ return "";
+}
+function itemVisual(item,large=false){
+ const url=imageFromCatalog(item);
+ const glyph=guideCategoryIcon(item.cat);
+ return '<div class="gallery-image"'+(large?' style="height:225px;margin:10px 0"':'')+'><span class="gallery-placeholder">'+glyph+'</span>'+
+ (url?'<img alt="'+esc(item.name)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(url)+'" onerror="this.remove()">':"")+
+ (!large?'<span class="gallery-state '+(item.status==="Besessen"?"owned":item.status==="Entdeckt"?"discovered":"")+'">'+esc(item.status||"Offen")+'</span>':"")+'</div>';
+}
+function galleryCard(item){
+ const name=esc(item.name),cat=esc(item.cat),status=item.status||"Offen";
+ return '<article class="gallery-card">'+itemVisual(item)+
+ '<span class="gallery-title">'+name+'</span><p class="gallery-subtitle">'+esc(item.maker||item.cls||item.person||item.cat)+'</p>'+
+ '<div class="gallery-action"><button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-status="Entdeckt" class="'+(status==="Entdeckt"?"picked":"")+'">✓ Entdeckt</button>'+
+ '<button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-status="Besessen" class="'+(status==="Besessen"?"owned":"")+'">✓ Besessen</button></div>'+
+ '<button class="gallery-open" data-browse-item="'+name+'">Details & Fundort</button></article>';
+}
 function browseButtonHtml(title,rows,attrs,description=""){
-const icons={"Fahrzeuge":"🚗","Vehicles":"🚗","Standouts":"🏆","Mudder":"🚙","Standardfahrzeuge":"🚘","Waffen & Ausrüstung":"🔫","Weapons":"🔫","Fahrzeugmods":"🔧","Waffenaufsätze":"🔩","Waffenlackierungen":"🎨","Hauptmissionen":"🎯","Nebenmissionen":"📋","Optionale Aufträge":"🗒️","Verpassbare Inhalte":"⚠️","Tattoos":"🖋️","Make-up":"💄","Masken":"🎭","Brillen":"🕶️","Kleidung":"👕","Outfits":"👗","Frisuren & Bärte":"💇","Schmuck & Accessoires":"💍","Sammelobjekte":"🗺️","Aktivitäten":"🎮","Trophäen":"🏆","Immobilien":"🏠","Tiere":"🐊"};
-const fraction=rows.length?Math.round(countProgress(rows)*100/rows.length):0;
-return '<button class="browse-tile" '+attrs+'><b>'+(icons[title]||"📦")+' '+esc(title)+'</b><small>'+(rows.length?countProgress(rows)+" / "+rows.length+" erfasst":"Noch keine Katalogdaten")+'</small><span class="browse-track"><i style="width:'+fraction+'%"></i></span>'+(description?'<small>'+esc(description)+'</small>':"")+'</button>'
+ const fraction=rows.length?Math.round(countProgress(rows)*100/rows.length):0;
+ return '<button class="guide-tile" '+attrs+'><span class="guide-icon">'+guideCategoryIcon(title)+'</span>'+
+ '<span class="guide-name">'+esc(title)+'</span><span class="guide-count">'+countProgress(rows)+' / '+rows.length+'</span>'+
+ '<span class="guide-progress"><i style="width:'+fraction+'%"></i></span>'+
+ (description?'<small>'+esc(description)+'</small>':"")+'</button>';
 }
 function renderBrowse(){
 const root=$("browseRoot");if(!root)return;
