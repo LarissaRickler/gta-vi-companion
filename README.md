@@ -1,5 +1,7 @@
 # GTA VI Companion
 
+> **Verbindliche Produkt- und Designentscheidungen:** [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md). Vor UX-, Datenmodell- oder Fortschrittsänderungen lesen. Ältere Beschreibungen weiter unten dokumentieren teilweise nur den historischen Implementierungsstand.
+
 Spoilerarmer, mobil nutzbarer Fortschrittstracker für GTA VI.
 
 ## Hosting
