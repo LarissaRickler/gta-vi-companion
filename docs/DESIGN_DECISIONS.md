@@ -1,0 +1,85 @@
+# Produkt- und Designentscheidungen – GTA VI Companion
+
+Stand: 08.12.2026. **Dies ist die dauerhafte Entscheidungsgrundlage für künftige Chat- und Coding-Sessions.** Bei Widersprüchen zwischen älterem Code, älteren README-Abschnitten und dieser Datei gelten die hier dokumentierten neueren Entscheidungen. Nicht als implementiert behandeln, was unten als offen markiert ist.
+
+## Produktziel
+
+Spoilerarmer, mobil nutzbarer Completionist-Guide für GTA VI, angelehnt an die Bedienlogik von **ACNH Guide 2**: Katalogeinträge aus verlässlichen Datenquellen ansehen und darüber den eigenen Spielstand abhaken. Nicht nur Autos und Waffen, sondern **alle sinnvoll sammelbaren, erhaltbaren oder freischaltbaren Dinge**, ausdrücklich einschließlich Kosmetik, Kleidung, Fahrzeugmods, Waffenaufsätzen, Sammelobjekten usw. Nicht jede Datenkategorie ist automatisch sinnvoll: nur mit belastbaren Katalogdaten anzeigen, keine erfundenen Items oder künstlichen 0/0-Zähler.
+
+## Design (entschieden)
+
+- Dunkles Lila als Grundfläche, Pink/Rosa und warme orangefarbene Akzente, weiche Verläufe, abgerundete Kacheln und Fortschrittsbalken. An den im Chat gezeigten Farbreferenzen und der bestehenden App orientieren; keine willkürliche Neugestaltung.
+- **Sammlung ist die Start- und Hauptansicht**; bisherige Übersicht und Sammlung in einer Ansicht zusammenführen. Ein gesonderter Katalog mit duplizierter Funktionalität ist unerwünscht. Suche und Filter möglichst innerhalb der Sammlung.
+- **Quests als eigener Navigationspunkt entfallen.** Aufgaben-/Missionsdaten können später im Katalog vorkommen, sofern verlässlich; das bedeutet *nicht*, dass eine separate Quests-Navigation zurückkommt.
+- Kamera nur als eigener Hauptnavigationspunkt, wenn sie einen eigenständigen Zweck erfüllt. Wenn sie nur Gegenstände zur Sammlung erfasst, als Aktion innerhalb der Sammlung anbieten.
+- Statistik/Fortschritt lieber in der Sammlung integrieren, statt eine weitere weitgehend redundante Ansicht.
+- Technische Versionsnummer gehört nicht prominent in die Hauptüberschrift; besser unter Einstellungen/Info.
+- Hierarchische Navigation wie im Spiel, z. B. **Sammlung → Vehicles/Fahrzeuge → Standouts → Ultra-Luxe/Mudder/Ripped & Shredded → konkretes Fahrzeug**. Spielinterne Gruppennamen beibehalten, soweit korrekt belegt. Kleider-/Kosmetik-Untergruppen analog.
+- Galerie mit echten Vorschaubildern, Karten, Suche/Filtern und direkt bedienbaren Fortschrittshäkchen.
+
+## Datenmodell: Katalog UND Fortschritt strikt trennen (entschieden)
+
+**Ein zentraler Katalogdatensatz pro Item** (möglichst stabile ID):
+- ID, Name, Kategorie, Unterkategorie/Spielgruppe
+- Beschreibung, Fundort/Freischaltbedingung
+- Wiederbeschaffbarkeit und Missable-Risiko, jeweils **mit Verifizierungsgrad und Quelle**, keine pauschale Behauptung
+- Bild/Thumbnail aus der zugelassenen Quelle, ggf. Spielwerte/Stats, Quellenlinks/Lizenz
+
+**Pro Spielstand ein separater persönlicher Progress-Layer**, referenziert die Katalog-ID, ohne Katalogdatensätze zu duplizieren:
+- entdeckt: bool; erworben/gefunden/besessen: bool, je nach Kategorie
+- verkauft/verloren: bool, nur für passende Kategorien
+- abgeschlossen: bool, nur für Aufgaben/Aktivitäten
+- fotografiert: bool
+- eigene Notiz, eigenes Foto, Datum der Entdeckung, Charakter Lucia/Jason/beide
+- ggf. Zeitstempel weiterer Statusänderungen
+- Mehrere unabhängige Spielstände, Import/Export und bestehende Markierungen beibehalten.
+
+**Wichtig: Statusflags sind grundsätzlich unabhängig**; kein einzelner globaler Dropdownstatus mit `Offen/Entdeckt/Besessen/Erledigt/Verkauft/Verpasst` für alle Kategorien. Ein entdecktes und gekauftes Fahrzeug kann gleichzeitig „entdeckt“ und „besessen“ sein; nach Verkauf bleibt es „entdeckt“. Nutzer-Screenshots oder selbst erfasste Notizen möglichst einem vorhandenen Katalogeintrag zuordnen statt losen Doppeleintrag erzeugen. Falls wirklich unbekannt, als unbestätigt/temporär behandeln und später zusammenführen.
+
+## Kategorienabhängige Interaktion (entschieden)
+
+| Kategorie | Kernstatus | Weitere Status nur wenn sinnvoll |
+| --- | --- | --- |
+| Fahrzeuge | **Entdeckt** und **Besessen** getrennt | Verkauft/Verloren; Fotografie |
+| Waffen & Ausrüstung | **Gefunden** bzw. Freigeschaltet (ein Häkchen; finden genügt) | kein pauschales „Verkauft“ |
+| Kleidung, Outfits, Kosmetik, Tattoos, Masken, Brillen, Frisuren, Schmuck | **Gesammelt/Erhalten/Freigeschaltet** | kein generisches „Verkauft“ |
+| Fahrzeugmods | Freigeschaltet/erhalten | Verbaut optional, nicht zwangsläufig Besitzlogik |
+| Waffenaufsätze/-lackierungen | Freigeschaltet/erhalten | kein generisches „Verkauft“ |
+| Sammelobjekte, Orte u. ä. | Gefunden/Entdeckt/Besucht, je nach tatsächlicher Spielmechanik | kein Verkaufsstatus |
+| Missionen/Aktivitäten (nur mit geeigneten Daten) | Erledigt/Abgeschlossen | nicht als Fahrzeugbesitz behandeln |
+
+Auf Kacheln nur **passende** Buttons und Fortschrittsbegriffe anzeigen. Gewünscht beispielsweise: Ultra-Luxe „2/19 entdeckt“, „1/19 besessen“ – zwei getrennte Zähler und ggf. Balken. Für Waffen „x/y gefunden“. Bei unbekanntem Nenner „Noch keine Katalogdaten“ statt 0/0. Nicht unbestätigte Daten als vollständigen Spielkatalog ausgeben.
+
+## Bilder und Quellen (entschieden)
+
+- **Echte Bilder aus den zugehörigen Datensätzen** nutzen, wenn Quelle/Lizenz und Bild-URL es erlauben. Vorhandene Felder wie `image_url`, `thumbnail`, `photo` und weitere Anbieterfelder bevorzugen.
+- Persönlich hochgeladenes Foto ist **eigenes Foto im Fortschritts-Layer** und darf ein Katalogbild ergänzen, nicht automatisch als allgemeines, verifiziertes Katalogbild gelten.
+- Bild, Name und Datensatz müssen zusammengehören. Fehlt ein verifiziertes Bild, neutrales Kategorieicon/Placeholder statt erfundenem, falschem oder beliebigem Bild.
+- Quellen und Rechte/Lizenzen sichtbar respektieren. Mehrere vorhandene geeignete Datenbanken/Anbieter zusammenführen, IDs deduplizieren. Fortschrittsdaten dabei niemals überschreiben.
+- Wiederbeschaffbarkeit/Missable nicht aus allgemeinem Bauchgefühl ableiten: pro Item prüfen oder sichtbar „Unbekannt/nicht verifiziert“ angeben.
+
+## Explizit entfernte Funktionen/Kategorien (entschieden am 08.12.2026)
+
+- **„Optionale Aufträge“** und **„Verpassbare Inhalte“** als Sammlungskategorien entfernen, weil kein belastbarer Quellenkatalog vorlag. Zuletzt in Git-Commit `19cffce` aus der sichtbaren Kategorisierung entfernt. Auch keine leeren Fortschrittskarten/Filter dafür anzeigen.
+- Das heißt **nicht**, dass ein unabhängig belegtes Missable-Risiko auf einem bestehenden Item wegfällt: Risikohinweise gehören an das betroffene Item, nicht in eine künstliche Kategorie.
+- „Tresore & Hinweise“ war bereits verborgen und darf nicht stillschweigend als „Verpassbare Inhalte“ wieder erscheinen.
+- Quests-Navigationspunkt entfernen (falls noch im Code, **offen**).
+
+## Umsetzungshinweise und Stand zum Zeitpunkt dieser Dokumentation
+
+- Repository: `LarissaRickler/gta-vi-companion`; Netlify-Projekt `gta-vi-companion`. GitHub-Commits nach Netlify-Deploy separat prüfen; ein Commit ist kein Beleg für live geschaltete Seite.
+- Aktueller Code ist weitgehend eine statische `index.html` plus `catalog.json`, `save-catalog.json`, Datenabruf über Netlify Functions. Lokale Spielstände wurden bisher u. a. unter `gta-vi-companion-v06` im Browser gespeichert. **Vor Umstellung Migration/Kompatibilität sicherstellen**; niemals alte Nutzermarkierungen ungefragt löschen.
+- **Bereits teilweise implementiert:** Lila/Pink-Design, Galerie und Katalogbilder aus Bildfeldern, Kategoriehierarchie, lokale Spielstandsmarkierungen; Entfernen der zwei unbelegten Kategorien.
+- **Noch nicht vollständig implementiert:** unabhängige Fortschrittsflags, vollständige Kategorie-spezifische Buttons und Zähler, durchgängige Normalisierung Katalog-ID ↔ Progress-Layer, endgültig vereinfachte Navigation/Startseite. Nicht so tun, als sei dies erledigt; nach Implementierung hier die Checkpunkte aktualisieren.
+- Insbesondere bisherige README-Aussagen zu **universellen** „Entdeckt/Besessen“-Buttons sind ein **historischer Ist-Stand**, nicht das künftig gewünschte UX-Verhalten.
+- Bei jeder neuen Änderung: erst diese Datei lesen; Entscheidungen und begründete Änderungen hier aktualisieren; Code und Fortschrittsdaten prüfen; git committen; Deploymentstatus getrennt berichten.
+
+## Abnahmekriterien für die nächste Implementierung
+
+1. Waffenkarte zeigt **„Gefunden“**, nicht „Besessen/Verkauft“; nach Häkchen korrekt als gesammelt gezählt.
+2. Fahrzeugkarte zeigt **Entdeckt + Besessen** unabhängig. Verkauf nimmt Besitz zurück, aber nicht die Entdeckung.
+3. Bei Untergruppen wie **Ultra-Luxe** sind „entdeckt/gesamt“ und „besessen/gesamt“ korrekt und getrennt.
+4. Existierende Nutzer-Spielstände behalten ihre Markierungen nach dem Update.
+5. Verfügbares, korrekt zugeordnetes Katalogbild erscheint auf Karten und Detailseiten; fehlende Bilder verwenden neutralen Fallback.
+6. „Optionale Aufträge“ und „Verpassbare Inhalte“ kehren nicht als eigene Kategorien zurück; kein Quests-Hauptnavigationspunkt.
+7. Keine erfundenen Katalogdaten oder unbegründeten 0/0-Fortschrittswerte.
