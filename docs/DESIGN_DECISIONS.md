@@ -1,6 +1,6 @@
 # Produkt- und Designentscheidungen – GTA VI Companion
 
-Stand: 08.12.2026. **Dies ist die dauerhafte Entscheidungsgrundlage für künftige Chat- und Coding-Sessions.** Bei Widersprüchen zwischen älterem Code, älteren README-Abschnitten und dieser Datei gelten die hier dokumentierten neueren Entscheidungen. Nicht als implementiert behandeln, was unten als offen markiert ist.
+Stand: 08.12.2026. Ergänzend gilt die [chat-übergreifende Projektübergabe](GTA_PROJECT_HANDOFF.md) mit Quellen, Architektur, Backlog und Standprüfung. **Dies ist die dauerhafte Entscheidungsgrundlage für künftige Chat- und Coding-Sessions.** Bei Widersprüchen zwischen älterem Code, älteren README-Abschnitten und dieser Datei gelten die hier dokumentierten neueren Entscheidungen. Nicht als implementiert behandeln, was unten als offen markiert ist.
 
 ## Produktziel
 
