@@ -98,7 +98,15 @@ function allCollectionItems(){
   if(!entry.name||!entry.cat||!collectionVisible(entry))continue;
   if(slot().spoilers&&(entry.spoiler&&(!entry.chapter||Number(entry.chapter)>slot().chapter)||entry.chapter&&Number(entry.chapter)>slot().chapter))continue;
   const k=key(entry);
-  if(!unique.has(k))unique.set(k,{...entry,status:"Offen",person:entry.person||entry.character||"Beide",risk:entry.risk||"Unbekannt",fromCatalog:true});
+  if(!unique.has(k))unique.set(k,{...entry,catalogPhoto:entry.photo||"",status:"Offen",person:entry.person||entry.character||"Beide",risk:entry.risk||"Unbekannt",fromCatalog:true});
+  else {
+   const previous=unique.get(k);
+   // Match on name+category: augment the item with a genuine image supplied by
+   // another provider, without changing its personal progress or identity.
+   if(!imageFromCatalog(previous)&&imageFromCatalog(entry)){
+    unique.set(k,{...previous,image_url:imageFromCatalog(entry),image_source:entry.source_url||entry.url||""});
+   }
+  }
  }
  for(const mine of slot().items){
   if(!safe(mine)||!collectionVisible(mine))continue;
@@ -241,7 +249,7 @@ function providerImage(record,base){
  return "";
 }
 function imageFromCatalog(item){
- const candidates=[item.image_url,item.imageUrl,item.image,item.thumbnail,item.thumbnail_url,item.photo_url];
+ const candidates=[item.image_url,item.imageUrl,item.image,item.thumbnail,item.thumbnail_url,item.photo_url,item.catalogPhoto];
  for(const c of candidates){
   const u=typeof c==="string"?c:typeof c==="object"&&c?c.url||c.src:"";
   if(typeof u==="string"&&/^https:\/\//i.test(u))return u;
