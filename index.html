@@ -3,8 +3,34 @@
 :root{color-scheme:dark;font:15px system-ui;color:#f5eefa;background:#191321}*{box-sizing:border-box}body{max-width:780px;margin:auto;padding:16px 16px 90px}h1{color:#ffabd0;font-size:27px;margin:5px 0}h2{font-size:19px}small,.muted{color:#c3b4cf}.sub{color:#ffbad7}button,input,select,textarea{font:inherit;border:1px solid #55435e;color:inherit;background:#30253c;border-radius:10px;padding:11px;max-width:100%}button{cursor:pointer}button.primary{background:#ffabd0;color:#231429;font-weight:700;border:0}nav{display:flex;gap:7px;overflow:auto;padding:14px 0;position:sticky;top:0;background:#191321;z-index:5}nav button{flex-shrink:0}nav button.on{border-color:#ffabd0;color:#ffabd0}section,article{background:#261d32;padding:14px;margin:10px 0;border-radius:13px;border:1px solid #473653}article{padding:12px}.row{display:flex;align-items:center;gap:9px;justify-content:space-between;flex-wrap:wrap}.muted{font-size:13px}.warn{color:#ffd08c}.ok{color:#9fe7bd}.tag{display:inline-block;padding:4px 8px;border-radius:7px;background:#42324b;font-size:12px;margin:3px 4px 3px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.grid button{text-align:left;min-height:75px}label.field{display:block;margin:10px 0}label.field>*{display:block;width:100%;margin-top:5px}textarea{width:100%;min-height:70px}input[type=checkbox]{accent-color:#ffabd0}.bar{height:6px;border-radius:8px;background:#4b3956;overflow:hidden}.bar>div{height:100%;background:#ffabd0}.photo{max-width:110px;max-height:90px;object-fit:cover;border-radius:9px}a{color:#ffb5d5}.browse-tile{background:linear-gradient(145deg,#392943,#292134);text-align:left!important;padding:14px;min-height:110px!important;display:flex;flex-direction:column;justify-content:center;gap:6px;border-color:#685073}.browse-tile b{font-size:16px}.browse-tile small{font-size:12px;color:#cbbbd5}.browse-track{height:6px;background:#57435e;border-radius:20px;overflow:hidden}.browse-track i{display:block;height:100%;background:#ffabd0}.browse-filter{display:flex;gap:7px;overflow-x:auto;margin:8px 0}.browse-filter button.active{background:#ffabd0;color:#231429}.quickrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.quickrow button{font-size:12px;padding:8px 10px}.quickrow .active{border-color:#ffabd0;background:#4d334d}.quickrow .owned{border-color:#9fe7bd;background:#245042;color:#9fe7bd}.browse-crumb{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.browse-crumb button{font-size:12px;padding:8px}.browse-crumb span{color:#c3b4cf}
 :root{color-scheme:dark;font:15px system-ui;color:#fff4fb;background:#120d24}body{background:radial-gradient(ellipse at 85% 0%,rgba(128,70,200,.22),transparent 42%),#120d24}h1{color:#ffb4e0;text-shadow:0 2px 18px rgba(255,60,158,.18)}small,.muted{color:#c6b6d7}.sub{color:#ffb0dd}button,input,select,textarea{border-color:#65518c;background:#292044;color:#fff4fb}button.primary,.browse-filter button.active{background:linear-gradient(115deg,#c758dc 0%,#ff589f 56%,#ff9b67 100%);color:#241227;border-color:transparent;font-weight:700}nav{background:#120d24}nav button.on{color:#ffc1ee;border-color:#ee82cc;background:#372044}section,article{background:linear-gradient(135deg,#251b40 0%,#281a38 100%);border-color:#594572}.warn{color:#ffb77d}.ok{color:#9fe7bd}.tag{background:#40315d}.bar{background:#48365f}.bar>div,.browse-track i{background:linear-gradient(90deg,#7a56db 0%,#ea5bd5 52%,#ffa15e 100%)}a{color:#ffb6e4}.browse-tile{background:linear-gradient(135deg,#392454 0%,#332050 55%,#44305b 100%);border-color:#725295}.browse-tile small{color:#d8c8e5}.browse-filter button.active{color:#241227}.quickrow .active{border-color:#ef80d5;background:#573259}.browse-crumb button{border-color:#70518b}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid #ff99cb;outline-offset:2px}
 .recovery-info{background:#292145;border-radius:12px;padding:12px}.source-note{font-size:12px;color:#c7bad6}
+
+/* Completionist gallery, inspired by collectible-guide category cards */
+.guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.guide-tile{min-width:0!important;min-height:132px!important;border:1px solid #6c4a8f!important;border-radius:16px!important;background:linear-gradient(160deg,#39265a,#251a3e)!important;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center!important;justify-content:center;padding:11px 6px!important}
+.guide-icon{font-size:33px;line-height:1.1;filter:drop-shadow(0 3px 4px #140b26)}
+.guide-name{font-size:13px;font-weight:720;overflow-wrap:anywhere;line-height:1.2}
+.guide-count{font-size:12px;font-variant-numeric:tabular-nums;color:#f5dcec}
+.guide-progress{width:100%;height:7px;border-radius:7px;overflow:hidden;background:#5d456c;margin-top:auto}
+.guide-progress>i{height:100%;display:block;background:linear-gradient(90deg,#ff9b72,#ff59bc,#bc73e9);border-radius:7px}
+.gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.gallery-card{min-width:0;overflow:hidden;margin:0!important;border:1px solid #5b4478;border-radius:15px;background:#281d42;padding:8px}
+.gallery-image{height:112px;border-radius:10px;background:linear-gradient(145deg,#4b3274,#271b48);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.gallery-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#262138}
+.gallery-placeholder{font-size:38px;opacity:.73}
+.gallery-state{position:absolute;right:5px;top:5px;background:#251836de;border-radius:30px;font-size:10px;padding:4px 6px;color:#ead3ee}
+.gallery-state.discovered{background:#7854abeb;color:white}
+.gallery-state.owned{background:#267657eb;color:white}
+.gallery-title{display:block;font-size:13px;line-height:1.25;font-weight:700;min-height:34px;margin:8px 1px 5px;overflow-wrap:anywhere}
+.gallery-subtitle{color:#c4b0d1;font-size:11px;margin:0 1px 8px;overflow-wrap:anywhere}
+.gallery-action{display:flex;gap:5px}
+.gallery-action button{font-size:11px;min-height:36px;padding:7px 4px;border-radius:8px;flex:1}
+.gallery-action button.picked{background:#784bae;border-color:#ad86eb;color:#fff}
+.gallery-action button.owned{background:#256a56;border-color:#62c09b;color:white}
+.gallery-open{width:100%;font-size:12px;margin-top:6px;min-height:34px;background:#3a2a57}
+.gallery-caption{font-size:12px;color:#ccbcd7;margin:4px 0}
+@media(min-width:650px){.guide-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-image{height:145px}}
 </style></head><body>
-<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.17 • Nur gefüllte Kategorien</small></div></header>
+<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.18 • Sammlungs-Galerie</small></div></header>
 <nav id="nav"></nav><main id="root"></main>
 <script>
 "use strict";
