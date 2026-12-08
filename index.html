@@ -73,7 +73,7 @@ function refreshExternal(){
  }
  externalCatalog=[...combined.values()];
 }
-let cameraStream=null,cameraPhoto="",cameraMode="Fahrzeuge",scanMatches=[],scanText="",scanBusy=false,scanError="";let tab="home",q="",category="",statusFilter="",personFilter="",editing=null,photo="",notice="",history=[],collectionLimit=80;let browseCategory="",browseType="",browseGroup="",browseItem="",browseQuery="",browsePageSize=60,browseFilter="Alle";
+let cameraStream=null,cameraPhoto="",cameraMode="Fahrzeuge",scanMatches=[],scanText="",scanBusy=false,scanError="";let tab="items",q="",category="",statusFilter="",personFilter="",editing=null,photo="",notice="",history=[],collectionLimit=80;let browseCategory="",browseType="",browseGroup="",browseItem="",browseQuery="",browsePageSize=60,browseFilter="Alle";
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slot=()=>db.slots[db.active];
@@ -224,7 +224,7 @@ function renderBrowse(){
 const root=$("browseRoot");if(!root)return;
 const all=allCollectionItems().filter(i=>i.name&&i.cat);
 const catalogueRows=all.filter(x=>!slot().spoilers||!x.chapter||Number(x.chapter)<=slot().chapter);
-const levels=[{label:tab==="catalog"?"Katalog":"Sammlung",depth:0}];
+const levels=[{label:"Sammlung",depth:0}];
 if(browseCategory)levels.push({label:browseDisplayCategory(browseCategory),depth:1});
 if(browseType)levels.push({label:browseType,depth:2});
 if(browseGroup)levels.push({label:browseGroup,depth:3});
@@ -519,20 +519,20 @@ async function detectInPhoto(){
  scanBusy=false;showScanMatches()
 }
 function render(){
-$("nav").innerHTML=[["home","Übersicht"],["items","📚 Sammlung"],["scan","📷 Kamera"],["story","Quests"],["settings","Einstellungen"]].map(([t,n])=>'<button class="'+(tab===t?"on":"")+'" data-tab="'+t+'">'+n+'</button>').join("");
+$("nav").innerHTML=[["items","📚 Sammlung"],["scan","📷 Kamera"],["settings","⚙ Einstellungen"]].map(([t,n])=>'<button class="'+(tab===t?"on":"")+'" data-tab="'+t+'">'+n+'</button>').join("");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(tab==="scan"&&b.dataset.tab!=="scan")stopCamera();tab=b.dataset.tab;if(tab==="edit"){editing=null;photo=""}notice="";render()});
 const data=slot(), items=shown(), done=items.filter(completed).length;
 let html=notice?'<p class="ok">'+esc(notice)+'</p>':"";
-if(tab==="home"){
-const whole=allCollectionItems();
-const valid=whole.filter(i=>!data.spoilers||!i.chapter||Number(i.chapter)<=data.chapter);
-const discovered=valid.filter(i=>["Entdeckt","Besessen","Erledigt"].includes(i.status)).length;
-const owned=valid.filter(i=>["Besessen","Erledigt"].includes(i.status)).length;
-const percent=valid.length?Math.round(discovered*100/valid.length):0;
-html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kapitel '+data.chapter+'</small></div><h2>Deine GTA-VI-Sammlung</h2><p><strong>'+discovered+'</strong> / '+valid.length+' bekannt · <strong>'+owned+'</strong> besessen/erledigt</p><div class="bar"><div style="width:'+percent+'%"></div></div><p class="muted">Fortschritt aus deinem Datenbankkatalog. Nicht mit dem offiziellen Spiel-Fortschritt gleichzusetzen.</p><button class="primary" data-go="items">Sammlung durchstöbern</button></section>';
-html+='<h2>Sammlungsbereiche</h2><p class="muted">Wie in einem Sammelguide: Bereich öffnen, Gegenstand auswählen und deinen Status markieren.</p>'+guideSectionHtml(valid,c=>'data-catalog-category="'+esc(c)+'"');
-html+='<section><h2>Quellen & Aktualisierung</h2><p class="muted">'+catalog.length+' Basiseinträge · '+saveCatalog.length+' Inventar-/Kosmetikdaten · '+externalCatalog.length+' Online-Einträge vor zusammengeführtem Dublettenabgleich.</p><p class="muted">Fehlende Kategorien werden ausgeblendet. Bilder erscheinen, wenn die Datenquelle eine passende Bilddatei angibt.</p><button data-go="settings">Datenquellen ansehen</button></section>';
-}else if(tab==="items"||tab==="catalog"){
+if(tab==="items"||tab==="catalog"){
+if(tab==="items"&&!browseCategory){
+ const whole=allCollectionItems().filter(i=>i.name&&i.cat);
+ const valid=whole.filter(i=>!data.spoilers||!i.chapter||Number(i.chapter)<=data.chapter);
+ const discovered=countProgress(valid);
+ const percent=valid.length?Math.round(discovered*100/valid.length):0;
+ html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kapitel '+data.chapter+'</small></div><h2>Deine GTA-VI-Sammlung</h2>'+
+ (valid.length?'<p><strong>'+discovered+'</strong> / '+valid.length+' bekannte Einträge erfasst</p><div class="bar"><div style="width:'+percent+'%"></div></div>':'<p class="muted">Noch keine Katalogdaten vorhanden.</p>')+
+ '<p class="muted">Fortschritt aus deinem Katalog, nicht der offizielle Spielfortschritt. Kategorien und Unterkategorien findest du direkt darunter.</p></section>';
+}
 html+='<div id="browseRoot"></div>';
 if(tab==="catalog")html+='<section><p class="muted">Externe Datenquelle (experimentell): '+esc(externalStatus)+'</p><button id="syncTown" class="primary" '+(externalFetching?'disabled':'')+'>↻ GTA Town aktualisieren</button><p class="muted">Lokaler Katalog: '+catalog.length+' · Online-Katalog: '+externalCatalog.length+'. Fremde Quellen sind nicht automatisch als verlässlich oder verpassbar eingestuft.</p></section>';
 }else if(tab==="warn"){
