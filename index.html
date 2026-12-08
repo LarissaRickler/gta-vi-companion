@@ -4,13 +4,18 @@
 :root{color-scheme:dark;font:15px system-ui;color:#fff4fb;background:#120d24}body{background:radial-gradient(ellipse at 85% 0%,rgba(128,70,200,.22),transparent 42%),#120d24}h1{color:#ffb4e0;text-shadow:0 2px 18px rgba(255,60,158,.18)}small,.muted{color:#c6b6d7}.sub{color:#ffb0dd}button,input,select,textarea{border-color:#65518c;background:#292044;color:#fff4fb}button.primary,.browse-filter button.active{background:linear-gradient(115deg,#c758dc 0%,#ff589f 56%,#ff9b67 100%);color:#241227;border-color:transparent;font-weight:700}nav{background:#120d24}nav button.on{color:#ffc1ee;border-color:#ee82cc;background:#372044}section,article{background:linear-gradient(135deg,#251b40 0%,#281a38 100%);border-color:#594572}.warn{color:#ffb77d}.ok{color:#9fe7bd}.tag{background:#40315d}.bar{background:#48365f}.bar>div,.browse-track i{background:linear-gradient(90deg,#7a56db 0%,#ea5bd5 52%,#ffa15e 100%)}a{color:#ffb6e4}.browse-tile{background:linear-gradient(135deg,#392454 0%,#332050 55%,#44305b 100%);border-color:#725295}.browse-tile small{color:#d8c8e5}.browse-filter button.active{color:#241227}.quickrow .active{border-color:#ef80d5;background:#573259}.browse-crumb button{border-color:#70518b}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid #ff99cb;outline-offset:2px}
 .recovery-info{background:#292145;border-radius:12px;padding:12px}.source-note{font-size:12px;color:#c7bad6}
 </style></head><body>
-<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.16 • Alle Datenbanken</small></div></header>
+<header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.17 • Nur gefüllte Kategorien</small></div></header>
 <nav id="nav"></nav><main id="root"></main>
 <script>
 "use strict";
 const categories=["Fahrzeuge","Waffen & Ausrüstung","Fahrzeugmods","Verpassbare Inhalte","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Kleidung","Outfits","Frisuren & Bärte","Schmuck & Accessoires","Hauptmissionen","Nebenmissionen","Optionale Aufträge","Sammelobjekte","Tresore & Hinweise","Aktivitäten","Trophäen","Immobilien","Tiere","Geschäfte","Radio & Musik","Orte","Charaktere","Cheats & Freischaltungen"];
 const statuses=["Offen","Entdeckt","Besessen","Erledigt","Verkauft","Verpasst"];
 const visibleCategories=categories.filter(c=>c!=="Tresore & Hinweise");
+function populatedCategories(){
+ const known=new Set([...catalog,...saveCatalog,...externalCatalog].filter(x=>x.name&&x.cat).map(x=>visibleCategory(x)));
+ for(const i of slot().items||[])if(i.name&&i.cat)known.add(visibleCategory(i));
+ return visibleCategories.filter(cat=>known.has(cat));
+}
 const riskLevels=["Unbekannt","Wiederbeschaffbar","Vermutlich wiederbeschaffbar","Selten","Einmalig","Verpassbar"];
 const seed=[
 {id:"mud",name:"Mud Crasher Rancher",cat:"Fahrzeuge",risk:"Unbekannt",status:"Offen",chapter:0,cls:"Pickup",notes:"Wiederbeschaffbarkeit nicht bestätigt. Vor einem Verkauf recherchieren.",source:"",person:"Beide"},
@@ -127,7 +132,7 @@ if(browseGroup)levels.push({label:browseGroup,depth:3});
 if(browseItem)levels.push({label:browseItem,depth:4});
 let html='<section><div class="row"><h2>'+(tab==="catalog"?"📚 Katalog":"Deine Sammlung")+'</h2><small>'+catalogueRows.length+' bekannte Einträge</small></div><div class="browse-crumb">'+levels.map((x,i)=>'<button data-browse-depth="'+x.depth+'" class="'+(i===levels.length-1?"primary":"")+'">'+esc(x.label)+'</button>').join('<span class="muted">›</span>')+'</div><p class="muted">Alle bekannten Inhalte sind auswählbar. Entdeckt und besessen werden getrennt gespeichert. Die Verpassbarkeit ist oft noch ungeprüft.</p></section>';
 if(!browseCategory){
- html+='<div class="grid">'+visibleCategories.map(cat=>{const rows=catalogueRows.filter(i=>i.cat===cat);return browseButtonHtml(browseDisplayCategory(cat),rows,'data-browse-category="'+esc(cat)+'"',rows.length?"":"Daten für diese Kategorie noch nicht vorhanden")}).join("")+'</div>';
+ html+='<div class="grid">'+populatedCategories().map(cat=>{const rows=catalogueRows.filter(i=>i.cat===cat);return browseButtonHtml(browseDisplayCategory(cat),rows,'data-browse-category="'+esc(cat)+'"',rows.length?"":"Daten für diese Kategorie noch nicht vorhanden")}).join("")+'</div>';
 }else if(browseCategory==="Fahrzeuge"&&!browseType){
  const rows=catalogueRows.filter(i=>i.cat==="Fahrzeuge");
  const standout=rows.filter(isStandout),standard=rows.filter(i=>!isStandout(i));
@@ -415,7 +420,7 @@ let html=notice?'<p class="ok">'+esc(notice)+'</p>':"";
 if(tab==="home"){
 html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kapitel '+data.chapter+'</small></div><h2>'+done+' / '+items.length+' erfasste Einträge</h2><div class="bar"><div style="width:'+(items.length?done/items.length*100:0)+'%"></div></div><p class="muted">Nur dein erfasster Katalog, nicht der offizielle Spiel-Fortschritt.</p></section>';
 html+='<section><div class="row"><h2>📚 Gesamtkatalog</h2><b class="ok">'+(catalog.length||"…")+' lokal</b></div><p>'+saveCatalog.length+' Spielstand-/Kosmetikdaten · '+externalCatalog.length+' Einträge aus offenen Onlinequellen</p><p class="muted">'+esc(catalogError||"Lokal geladene Einträge sind unabhängig von deinem Spielstand. Neue Inhalte musst du nicht manuell anlegen.")+'</p><button class="primary" data-go="catalog">Im Katalog suchen</button></section>';
-html+='<h2>Alle Kategorien</h2><p class="muted">Die große Zahl zeigt bekannte Katalogeinträge, nicht deinen Besitz. Auf eine Kategorie tippen, um deren Katalog zu öffnen.</p><div class="grid">'+visibleCategories.map(c=>{const a=items.filter(i=>visibleCategory(i)===c);const available=[...catalog,...saveCatalog,...externalCatalog].filter(i=>visibleCategory(i)===c);const known=new Set(available.map(i=>foldName(i.name)));return '<button data-catalog-category="'+esc(c)+'"><b>'+esc(c)+'</b><br><small>'+(available.length?available.length+" im Katalog":"Noch keine Daten")+' · '+a.filter(completed).length+' besessen/erledigt</small>'+(a.length?'<br><small>'+a.length+' persönlich erfasst</small>':'')+'</button>'}).join("")+'</div><section><div class="row"><b>Dein Spielstand</b><button data-go="items">Meine Sammlung öffnen</button></div><p class="muted">'+done+' von '+items.length+' eigenen Einträgen als besessen/erledigt markiert. Nicht mit dem gesamten GTA-Spielfortschritt gleichzusetzen.</p></section>';
+html+='<h2>Alle Kategorien</h2><p class="muted">Die große Zahl zeigt bekannte Katalogeinträge, nicht deinen Besitz. Auf eine Kategorie tippen, um deren Katalog zu öffnen.</p><div class="grid">'+populatedCategories().map(c=>{const a=items.filter(i=>visibleCategory(i)===c);const available=[...catalog,...saveCatalog,...externalCatalog].filter(i=>visibleCategory(i)===c);const known=new Set(available.map(i=>foldName(i.name)));return '<button data-catalog-category="'+esc(c)+'"><b>'+esc(c)+'</b><br><small>'+(available.length?available.length+" im Katalog":"Noch keine Daten")+' · '+a.filter(completed).length+' besessen/erledigt</small>'+(a.length?'<br><small>'+a.length+' persönlich erfasst</small>':'')+'</button>'}).join("")+'</div><section><div class="row"><b>Dein Spielstand</b><button data-go="items">Meine Sammlung öffnen</button></div><p class="muted">'+done+' von '+items.length+' eigenen Einträgen als besessen/erledigt markiert. Nicht mit dem gesamten GTA-Spielfortschritt gleichzusetzen.</p></section>';
 }else if(tab==="items"||tab==="catalog"){
 html+='<div id="browseRoot"></div>';
 if(tab==="catalog")html+='<section><p class="muted">Externe Datenquelle (experimentell): '+esc(externalStatus)+'</p><button id="syncTown" class="primary" '+(externalFetching?'disabled':'')+'>↻ GTA Town aktualisieren</button><p class="muted">Lokaler Katalog: '+catalog.length+' · Online-Katalog: '+externalCatalog.length+'. Fremde Quellen sind nicht automatisch als verlässlich oder verpassbar eingestuft.</p></section>';
@@ -493,6 +498,28 @@ $("import").onchange=async e=>{try{const imported=JSON.parse(await e.target.file
 $("undo").onclick=undo;
 }
 }
+function migrateNewScreenshotDiscoveries(){
+ const active=slot();
+ if(active.sharedPhotoDiscoveriesV26)return 0;
+ const twoNames=new Set(["Purple Drank Emerus","DIY Chavos"]);
+ const entries=catalog.filter(i=>twoNames.has(i.name));
+ if(entries.length<2)return 0;
+ let count=0;
+ for(const entry of entries){
+  let stored=active.items.find(i=>i.sourceId===entry.id)||active.items.find(i=>i.cat===entry.cat&&foldName(i.name)===foldName(entry.name));
+  if(stored){
+   if(stored.status==="Offen"){stored.status="Entdeckt";count++}
+   if(!stored.sourceId)stored.sourceId=entry.id;
+   stored.photoEvidence="Vom Nutzer in Chat-Screenshots gezeigt";
+  }else{
+   active.items.push({id:"shared-photo-"+entry.id,sourceId:entry.id,name:entry.name,cat:entry.cat,cls:entry.cls||"",person:"Beide",risk:"Unbekannt",status:"Entdeckt",chapter:0,notes:[entry.location?"Fundort: "+entry.location:"",entry.notes||""].filter(Boolean).join(" · "),source:"Eigene Screenshots im Chat",photoEvidence:"Vom Nutzer in Chat-Screenshots gezeigt"});
+   count++;
+  }
+ }
+ active.sharedPhotoDiscoveriesV26=true;
+ try{localStorage.setItem("gta-vi-companion-v06",JSON.stringify(db))}catch(e){catalogError="Speichern der Screenshot-Funde fehlgeschlagen: Gerätespeicher prüfen."}
+ return count;
+}
 function migrateSharedScreenshotDiscoveries(){
  const active=slot();
  if(active.sharedPhotoDiscoveriesV19)return 0;
@@ -515,7 +542,7 @@ function migrateSharedScreenshotDiscoveries(){
  try{localStorage.setItem("gta-vi-companion-v06",JSON.stringify(db))}catch(e){catalogError="Speichern der Screenshot-Funde fehlgeschlagen: Gerätespeicher prüfen."}
  return count;
 }
-fetch("/catalog.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>{if(!Array.isArray(x.items))throw Error("Ungültiges Format");catalog=x.items;catalogError="";const newlyDiscovered=migrateSharedScreenshotDiscoveries();if(newlyDiscovered)notice=newlyDiscovered+" Funde aus deinen Chat-Screenshots als Entdeckt markiert; bestehende Status beibehalten.";if(tab==="catalog"||tab==="home"||tab==="items"||tab==="warn")render()}).catch(()=>{catalogError="Online-Aktualisierung nicht erreichbar – integrierter Katalog mit "+EMBEDDED_CATALOG.length+" Einträgen bleibt verfügbar.";if(tab==="catalog"||tab==="home")render()});
+fetch("/catalog.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>{if(!Array.isArray(x.items))throw Error("Ungültiges Format");catalog=x.items;catalogError="";const newlyDiscovered=migrateSharedScreenshotDiscoveries()+migrateNewScreenshotDiscoveries();if(newlyDiscovered)notice=newlyDiscovered+" Funde aus deinen Chat-Screenshots als Entdeckt markiert; bestehende Status beibehalten.";if(tab==="catalog"||tab==="home"||tab==="items"||tab==="warn")render()}).catch(()=>{catalogError="Online-Aktualisierung nicht erreichbar – integrierter Katalog mit "+EMBEDDED_CATALOG.length+" Einträgen bleibt verfügbar.";if(tab==="catalog"||tab==="home")render()});
 const bundledDiscoveries=migrateSharedScreenshotDiscoveries();if(bundledDiscoveries)notice=bundledDiscoveries+" aus deinen Fotos erkannte Einträge als entdeckt markiert.";
 fetch("/save-catalog.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(payload=>{
  if(!Array.isArray(payload.items))throw Error("Ungültiges Save-Katalogformat");
