@@ -123,7 +123,7 @@ function setCollectionStatus(i,next){
   const k=foldName(i.name)+"::"+i.cat;
   let old=rows.find(x=>x.sourceId===i.sourceId||x.sourceId===i.id)||rows.find(x=>foldName(x.name)+"::"+visibleCategory(x)===k);
   if(old){old.status=next;old.lastSeenAt=new Date().toISOString();if(!old.sourceId&&i.fromCatalog)old.sourceId=i.sourceId||i.id}
-  else if(next!=="Offen"){rows.push({id:"owned-"+(i.sourceId||i.id),sourceId:i.sourceId||i.id,name:i.name,cat:i.cat,cls:i.cls||"",person:i.person||"Beide",risk:i.risk||"Unbekannt",status:next,chapter:0,notes:i.notes||i.location||"",source:i.source_kind||"Katalog",lastSeenAt:new Date().toISOString()})}
+  else if(next!=="Offen"){rows.push({id:"progress-"+(i.sourceId||i.id),sourceId:i.sourceId||i.id,name:i.name,cat:i.cat,status:next,lastSeenAt:new Date().toISOString()})}
  });
  if(["Entdeckt","Besessen"].includes(next)&&["mission_missable","story_reward"].includes(i.loss_category)){notice="Gespeichert. "+potentialLossWarning(i);const n=$("collectionNotice");if(n)n.textContent=notice}
 }
@@ -484,14 +484,19 @@ async function detectInPhoto(){
  scanBusy=false;showScanMatches()
 }
 function render(){
-$("nav").innerHTML=[["home","Übersicht"],["items","📚 Sammlung"],["scan","📷 Kamera"],["story","Quests"],["edit","+ Fund"],["settings","Einstellungen"]].map(([t,n])=>'<button class="'+(tab===t?"on":"")+'" data-tab="'+t+'">'+n+'</button>').join("");
+$("nav").innerHTML=[["home","Übersicht"],["items","📚 Sammlung"],["scan","📷 Kamera"],["story","Quests"],["settings","Einstellungen"]].map(([t,n])=>'<button class="'+(tab===t?"on":"")+'" data-tab="'+t+'">'+n+'</button>').join("");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(tab==="scan"&&b.dataset.tab!=="scan")stopCamera();tab=b.dataset.tab;if(tab==="edit"){editing=null;photo=""}notice="";render()});
 const data=slot(), items=shown(), done=items.filter(completed).length;
 let html=notice?'<p class="ok">'+esc(notice)+'</p>':"";
 if(tab==="home"){
-html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kapitel '+data.chapter+'</small></div><h2>'+done+' / '+items.length+' erfasste Einträge</h2><div class="bar"><div style="width:'+(items.length?done/items.length*100:0)+'%"></div></div><p class="muted">Nur dein erfasster Katalog, nicht der offizielle Spiel-Fortschritt.</p></section>';
-html+='<section><div class="row"><h2>📚 Gesamtkatalog</h2><b class="ok">'+(catalog.length||"…")+' lokal</b></div><p>'+saveCatalog.length+' Spielstand-/Kosmetikdaten · '+externalCatalog.length+' Einträge aus offenen Onlinequellen</p><p class="muted">'+esc(catalogError||"Lokal geladene Einträge sind unabhängig von deinem Spielstand. Neue Inhalte musst du nicht manuell anlegen.")+'</p><button class="primary" data-go="catalog">Im Katalog suchen</button></section>';
-html+='<h2>Alle Kategorien</h2><p class="muted">Die große Zahl zeigt bekannte Katalogeinträge, nicht deinen Besitz. Auf eine Kategorie tippen, um deren Katalog zu öffnen.</p><div class="grid">'+populatedCategories().map(c=>{const a=items.filter(i=>visibleCategory(i)===c);const available=[...catalog,...saveCatalog,...externalCatalog].filter(i=>visibleCategory(i)===c);const known=new Set(available.map(i=>foldName(i.name)));return '<button data-catalog-category="'+esc(c)+'"><b>'+esc(c)+'</b><br><small>'+(available.length?available.length+" im Katalog":"Noch keine Daten")+' · '+a.filter(completed).length+' besessen/erledigt</small>'+(a.length?'<br><small>'+a.length+' persönlich erfasst</small>':'')+'</button>'}).join("")+'</div><section><div class="row"><b>Dein Spielstand</b><button data-go="items">Meine Sammlung öffnen</button></div><p class="muted">'+done+' von '+items.length+' eigenen Einträgen als besessen/erledigt markiert. Nicht mit dem gesamten GTA-Spielfortschritt gleichzusetzen.</p></section>';
+const whole=allCollectionItems();
+const valid=whole.filter(i=>!data.spoilers||!i.chapter||Number(i.chapter)<=data.chapter);
+const discovered=valid.filter(i=>["Entdeckt","Besessen","Erledigt"].includes(i.status)).length;
+const owned=valid.filter(i=>["Besessen","Erledigt"].includes(i.status)).length;
+const percent=valid.length?Math.round(discovered*100/valid.length):0;
+html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kapitel '+data.chapter+'</small></div><h2>Deine GTA-VI-Sammlung</h2><p><strong>'+discovered+'</strong> / '+valid.length+' bekannt · <strong>'+owned+'</strong> besessen/erledigt</p><div class="bar"><div style="width:'+percent+'%"></div></div><p class="muted">Fortschritt aus deinem Datenbankkatalog. Nicht mit dem offiziellen Spiel-Fortschritt gleichzusetzen.</p><button class="primary" data-go="items">Sammlung durchstöbern</button></section>';
+html+='<h2>Sammlungsbereiche</h2><p class="muted">Wie in einem Sammelguide: zuerst die Kategorie auswählen, dann einen Gegenstand entdecken oder als besessen markieren.</p><div class="guide-grid">'+populatedCategories().map(c=>{const rows=valid.filter(i=>i.cat===c);return browseButtonHtml(browseDisplayCategory(c),rows,'data-catalog-category="'+esc(c)+'"')}).join("")+'</div>';
+html+='<section><h2>Quellen & Aktualisierung</h2><p class="muted">'+catalog.length+' Basiseinträge · '+saveCatalog.length+' Inventar-/Kosmetikdaten · '+externalCatalog.length+' Online-Einträge vor zusammengeführtem Dublettenabgleich.</p><p class="muted">Fehlende Kategorien werden ausgeblendet. Bilder erscheinen, wenn die Datenquelle eine passende Bilddatei angibt.</p><button data-go="settings">Datenquellen ansehen</button></section>';
 }else if(tab==="items"||tab==="catalog"){
 html+='<div id="browseRoot"></div>';
 if(tab==="catalog")html+='<section><p class="muted">Externe Datenquelle (experimentell): '+esc(externalStatus)+'</p><button id="syncTown" class="primary" '+(externalFetching?'disabled':'')+'>↻ GTA Town aktualisieren</button><p class="muted">Lokaler Katalog: '+catalog.length+' · Online-Katalog: '+externalCatalog.length+'. Fremde Quellen sind nicht automatisch als verlässlich oder verpassbar eingestuft.</p></section>';
