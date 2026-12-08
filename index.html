@@ -334,7 +334,7 @@ if(!browseCategory){
  const filters=["Alle","Entdeckt","Nicht entdeckt",...(browseCategory==="Fahrzeuge"?["Im Besitz"]:[]),"Riskant","Missable"];
  html+='<section><label class="field">Suche in dieser Gruppe<input id="browseSearch" value="'+esc(browseQuery)+'" placeholder="Namen suchen …"></label><div class="browse-filter">'+filters.map(x=>'<button data-browse-filter="'+x+'" class="'+(browseFilter===x?"active":"")+'">'+x+'</button>').join("")+'</div></section>';
  const matches=rows.filter(i=>foldName(i.name).includes(foldName(browseQuery))&&matchesBrowseFilter(i,browseFilter)).sort((a,b)=>a.name.localeCompare(b.name,"de"));
- html+='<p class="gallery-caption">'+matches.length+' Einträge · '+countProgress(rows)+' gesammelt'</p><div class="gallery-grid">'+matches.slice(0,browsePageSize).map(galleryCard).join("")+'</div>';
+ html+='<p class="gallery-caption">'+matches.length+' Einträge · '+countProgress(rows)+' gesammelt</p><div class="gallery-grid">'+matches.slice(0,browsePageSize).map(galleryCard).join("")+'</div>';
  if(matches.length>browsePageSize)html+='<button id="browseMore" style="width:100%">Weitere '+Math.min(60,matches.length-browsePageSize)+' anzeigen</button>';
 }
 root.innerHTML=html;
