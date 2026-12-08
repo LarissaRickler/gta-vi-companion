@@ -35,6 +35,7 @@ Do not restore unsupported 'Optionale Aufträge'/'Verpassbare Inhalte' categorie
 .gallery-action button.owned{background:#256a56;border-color:#62c09b;color:white}
 .gallery-open{width:100%;font-size:12px;margin-top:6px;min-height:34px;background:#3a2a57}
 .gallery-caption{font-size:12px;color:#ccbcd7;margin:4px 0}
+.progress-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.progress-check{display:flex;align-items:center;gap:8px;background:#392650;border:1px solid #6b4c85;border-radius:12px;padding:12px;font-size:13px}.progress-check input{accent-color:#ff91c8;width:18px;height:18px;flex-shrink:0}.proof-photo{width:100%;max-height:300px;object-fit:contain;background:#20162f;border-radius:12px}.guide-tile .guide-progress{flex-shrink:0}
 @media(min-width:650px){.guide-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-image{height:145px}}
 .guide-section-title{font-size:16px;margin:18px 0 8px;padding:11px 12px;border-radius:12px;background:#574070;color:#ffe4f2;letter-spacing:.01em}
 </style></head><body>
@@ -299,25 +300,41 @@ if(!browseCategory){
  html+='<div class="guide-grid">'+browseButtonHtml("Standouts",standout,'data-browse-type="Standouts"',"Besondere Fahrzeugvarianten")+browseButtonHtml("Standardfahrzeuge",standard,'data-browse-type="Standardfahrzeuge"',"Weitere Katalogfahrzeuge")+'</div>';
 }else if(browseCategory==="Fahrzeuge"&&browseType==="Standouts"&&!browseGroup){
  const rows=catalogueRows.filter(i=>i.cat==="Fahrzeuge"&&isStandout(i));
- const groups=["Mudder","Ripped & Shredded","Nicht zugeordnet",...new Set(rows.map(standoutGroup))].filter((x,i,arr)=>arr.indexOf(x)===i);
+ const groups=[...new Set(rows.map(standoutGroup))].sort((a,b)=>a==="Nicht zugeordnet"?1:b==="Nicht zugeordnet"?-1:a.localeCompare(b,"de"));
  html+='<div class="guide-grid">'+groups.filter(group=>rows.some(i=>standoutGroup(i)===group)).map(group=>browseButtonHtml(group,rows.filter(i=>standoutGroup(i)===group),'data-browse-group="'+esc(group)+'"',group==="Nicht zugeordnet"?"Ingame-Gruppe noch nicht sicher belegt":"")).join("")+'</div>';
+}else if(browseCategory==="Fahrzeuge"&&browseType==="Standardfahrzeuge"&&!browseGroup){
+ const rows=catalogueRows.filter(i=>i.cat==="Fahrzeuge"&&!isStandout(i));
+ const groups=[...new Set(rows.map(vehicleGroup))].sort((a,b)=>a.localeCompare(b,"de"));
+ html+='<div class="guide-grid">'+groups.map(group=>browseButtonHtml(group,rows.filter(i=>vehicleGroup(i)===group),'data-browse-group="'+esc(group)+'"')).join("")+'</div>';
 }else if(browseCategory==="Kleidung"&&!browseItem&&!browseGroup){
  const rows=catalogueRows.filter(i=>i.cat==="Kleidung");
  const groups=[...new Set(rows.map(clothingGroup))];
  html+='<div class="guide-grid">'+groups.map(group=>browseButtonHtml(group,rows.filter(i=>clothingGroup(i)===group),'data-browse-group="'+esc(group)+'"')).join("")+'</div>';
 }else if(browseItem){
- const rows=catalogueRows.filter(i=>i.cat===browseCategory&&(!browseType||(browseType==="Standouts"?isStandout(i):!isStandout(i)))&&(!browseGroup||(browseCategory==="Fahrzeuge"?standoutGroup(i)===browseGroup:clothingGroup(i)===browseGroup)));
+ const rows=catalogueRows.filter(i=>i.cat===browseCategory&&(!browseType||(browseType==="Standouts"?isStandout(i):!isStandout(i)))&&(!browseGroup||(browseCategory==="Fahrzeuge"?vehicleGroup(i)===browseGroup:clothingGroup(i)===browseGroup)));
  const i=rows.find(x=>x.name===browseItem);
  if(!i){browseItem="";root.innerHTML=html+'<p>Gegenstand nicht mehr in dieser Kategorie verfügbar.</p>';return}
  const stats=i.stats&&typeof i.stats==="object"?Object.entries(i.stats).filter(([k,v])=>v!==null&&v!==undefined).map(([k,v])=>'<div class="row" style="padding:5px 0"><span>'+esc(({"speed":"Geschwindigkeit","acceleration":"Beschleunigung","asphalt_handling":"Straßenhandling","offroad_handling":"Geländehandling","strength":"Robustheit","damage":"Schaden","accuracy":"Präzision","handling":"Handling","range":"Reichweite"})[k]||k)+'</span><b>'+esc(v)+'/10</b></div>').join(""):"";
- html+='<article><h2>'+esc(i.name)+'</h2>'+itemVisual(i,true)+'<p class="muted">'+esc(i.maker||"")+(i.cls?" · "+esc(i.cls):"")+'</p><p><span class="tag '+(recoveryInfo(i).color||"")+'">'+esc(recoveryInfo(i).title)+'</span></p>'+(i.location?'<p><b>Fundort:</b> '+esc(i.location)+'</p>':"")+(i.notes?'<p class="muted">'+esc(i.notes)+'</p>':"")+(stats?'<h3>Leistungswerte</h3>'+stats:"")+'<h3>Dein Fortschritt</h3><div class="field"><select id="browseStatus" style="width:100%">'+options(statuses,i.status||"Offen")+'</select></div>'+recoveryDetails(i)+(i.url&&/^https:\/\//.test(i.url)?'<p><a target="_blank" rel="noopener" href="'+esc(i.url)+'">Quelle öffnen</a></p>':"")+'</article>';
+ html+='<article><h2>'+esc(i.name)+'</h2><p class="muted">Referenzbild aus Katalog</p>'+itemVisual(i,true)+
+ '<p class="muted">'+esc(i.maker||"")+(i.cls?" · "+esc(i.cls):"")+'</p>'+
+ (i.base_vehicle||i.baseVehicle?'<p><b>Basisfahrzeug:</b> '+esc(i.base_vehicle||i.baseVehicle)+'</p>':"")+
+ (i.description?'<p>'+esc(i.description)+'</p>':"")+
+ (i.location?'<p><b>Fundort:</b> '+esc(i.location)+'</p>':"")+
+ (i.obtain_method?'<p><b>Freischaltung:</b> '+esc(i.obtain_method)+'</p>':"")+
+ (stats?'<h3>Leistungswerte</h3>'+stats:"")+
+ '<h3>Dein Fortschritt</h3>'+progressControls(i)+
+ '<h3>Eigenes Beweisfoto</h3>'+(i.photo?'<img class="proof-photo" src="'+esc(i.photo)+'" alt="Eigenes Spielstandfoto">':'<p class="muted">Noch kein eigenes Foto gespeichert</p>')+
+ '<label class="field">Foto hinzufügen oder ersetzen<input id="browsePhoto" type="file" accept="image/*"></label>'+
+ '<label class="field">Persönliche Notiz<textarea id="browseNotes" placeholder="Notizen zu diesem Fund …">'+esc(i.userNotes||"")+'</textarea></label><button id="browseSaveNotes">Notiz speichern</button>'+
+ recoveryDetails(i)+(i.url&&/^https:\/\//.test(i.url)?'<p><a target="_blank" rel="noopener" href="'+esc(i.url)+'">Quelle öffnen</a></p>':"")+'</article>';
 }else{
  let rows=catalogueRows.filter(i=>i.cat===browseCategory);
  if(browseType)rows=rows.filter(i=>browseType==="Standouts"?isStandout(i):!isStandout(i));
- if(browseGroup)rows=rows.filter(i=>browseCategory==="Fahrzeuge"?standoutGroup(i)===browseGroup:clothingGroup(i)===browseGroup);
- html+='<section><label class="field">Suche in dieser Gruppe<input id="browseSearch" value="'+esc(browseQuery)+'" placeholder="Namen suchen …"></label><div class="browse-filter">'+["Alle","Offen","Entdeckt","Besessen"].map(x=>'<button data-browse-filter="'+x+'" class="'+(browseFilter===x?"active":"")+'">'+x+'</button>').join("")+'</div></section>';
- const matches=rows.filter(i=>foldName(i.name).includes(foldName(browseQuery))&&(browseFilter==="Alle"||(i.status||"Offen")===browseFilter)).sort((a,b)=>a.name.localeCompare(b.name,"de"));
- html+='<p class="gallery-caption">'+matches.length+' Einträge · '+countProgress(rows)+' entdeckt oder besessen</p><div class="gallery-grid">'+matches.slice(0,browsePageSize).map(galleryCard).join("")+'</div>';
+ if(browseGroup)rows=rows.filter(i=>browseCategory==="Fahrzeuge"?vehicleGroup(i)===browseGroup:clothingGroup(i)===browseGroup);
+ const filters=["Alle","Entdeckt","Nicht entdeckt",...(browseCategory==="Fahrzeuge"?["Im Besitz"]:[]),"Riskant","Missable"];
+ html+='<section><label class="field">Suche in dieser Gruppe<input id="browseSearch" value="'+esc(browseQuery)+'" placeholder="Namen suchen …"></label><div class="browse-filter">'+filters.map(x=>'<button data-browse-filter="'+x+'" class="'+(browseFilter===x?"active":"")+'">'+x+'</button>').join("")+'</div></section>';
+ const matches=rows.filter(i=>foldName(i.name).includes(foldName(browseQuery))&&matchesBrowseFilter(i,browseFilter)).sort((a,b)=>a.name.localeCompare(b.name,"de"));
+ html+='<p class="gallery-caption">'+matches.length+' Einträge · '+countProgress(rows)+' gesammelt'</p><div class="gallery-grid">'+matches.slice(0,browsePageSize).map(galleryCard).join("")+'</div>';
  if(matches.length>browsePageSize)html+='<button id="browseMore" style="width:100%">Weitere '+Math.min(60,matches.length-browsePageSize)+' anzeigen</button>';
 }
 root.innerHTML=html;
@@ -331,7 +348,9 @@ root.querySelectorAll("[data-quick-flag]").forEach(b=>b.onclick=()=>{const i=all
 root.querySelectorAll("[data-quick-risk]").forEach(b=>b.onclick=()=>{const i=all.find(x=>x.name===b.dataset.quickRisk&&x.cat===b.dataset.quickCat);if(i)alert(potentialLossWarning(i))});
 if($("browseSearch"))$("browseSearch").oninput=e=>{const position=e.target.selectionStart;browseQuery=e.target.value;browsePageSize=60;renderBrowse();const field=$("browseSearch");field.focus();field.setSelectionRange(position,position)};
 if($("browseMore"))$("browseMore").onclick=()=>{browsePageSize+=60;renderBrowse()};
-if($("browseStatus"))$("browseStatus").onchange=e=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setCollectionStatus(i,e.target.value)};
+root.querySelectorAll("[data-progress-flag]").forEach(b=>b.onchange=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setProgressFlag(i,b.dataset.progressFlag,b.checked)});
+if($("browsePhoto"))$("browsePhoto").onchange=e=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setItemPhoto(i,e.target.files[0])};
+if($("browseSaveNotes"))$("browseSaveNotes").onclick=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)saveItemNotes(i,$("browseNotes").value)};
 if($("browseRisk"))$("browseRisk").onclick=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)alert(potentialLossWarning(i))};
 }
 function itemHtml(i){return '<article><div class="row"><b>'+esc(i.name)+'</b><button data-edit="'+esc(i.id)+'">Bearbeiten</button></div><small>'+esc(i.cat)+' · '+esc(i.person||"Unklar")+'</small><p><span class="tag '+(protectedItem(i)?"warn":"")+'">'+esc(i.risk)+'</span><span class="tag">'+esc(i.status)+'</span>'+(i.score?'<span class="tag">Wertung '+esc(i.score)+'/10</span>':"")+'</p>'+(i.notes?'<p class="muted">'+esc(i.notes)+'</p>':"")+(i.photo?.startsWith("data:image/")?'<img class="photo" src="'+esc(i.photo)+'">':"")+'<div class="row"><select data-status="'+esc(i.id)+'">'+options(statuses,i.status)+'</select>'+(i.cat==="Fahrzeuge"||i.cat==="Waffen & Ausrüstung"?'<button data-sale="'+esc(i.id)+'">Prüfen</button>':"")+'</div></article>'}
