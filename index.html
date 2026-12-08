@@ -35,7 +35,7 @@
 <nav id="nav"></nav><main id="root"></main>
 <script>
 "use strict";
-const categories=["Fahrzeuge","Waffen & Ausrüstung","Fahrzeugmods","Verpassbare Inhalte","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Kleidung","Outfits","Frisuren & Bärte","Schmuck & Accessoires","Hauptmissionen","Nebenmissionen","Optionale Aufträge","Sammelobjekte","Tresore & Hinweise","Aktivitäten","Trophäen","Immobilien","Tiere","Geschäfte","Radio & Musik","Orte","Charaktere","Cheats & Freischaltungen"];
+const categories=["Fahrzeuge","Waffen & Ausrüstung","Fahrzeugmods","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Kleidung","Outfits","Frisuren & Bärte","Schmuck & Accessoires","Hauptmissionen","Nebenmissionen","Sammelobjekte","Tresore & Hinweise","Aktivitäten","Trophäen","Immobilien","Tiere","Geschäfte","Radio & Musik","Orte","Charaktere","Cheats & Freischaltungen"];
 const statuses=["Offen","Entdeckt","Besessen","Erledigt","Verkauft","Verpasst"];
 const visibleCategories=categories.filter(c=>c!=="Tresore & Hinweise");
 function populatedCategories(){
@@ -46,7 +46,6 @@ function populatedCategories(){
 const riskLevels=["Unbekannt","Wiederbeschaffbar","Vermutlich wiederbeschaffbar","Selten","Einmalig","Verpassbar"];
 const seed=[
 {id:"mud",name:"Mud Crasher Rancher",cat:"Fahrzeuge",risk:"Unbekannt",status:"Offen",chapter:0,cls:"Pickup",notes:"Wiederbeschaffbarkeit nicht bestätigt. Vor einem Verkauf recherchieren.",source:"",person:"Beide"},
-{id:"scooter",name:"Shirleys Scooter-Auftrag",cat:"Optionale Aufträge",risk:"Unbekannt",status:"Offen",chapter:1,notes:"Als persönliche Erinnerung vorgemerkt. Frist und Spielinformationen müssen verifiziert werden.",person:"Jason"},
 {id:"donnie",name:"Donnies Trailer durchsuchen",cat:"Tresore & Hinweise",risk:"Unbekannt",status:"Offen",chapter:1,notes:"Vor dem Verlassen auf optionale Hinweise und Gegenstände achten. Details nicht abschließend verifiziert.",person:"Beide"}
 ];
 const base={slots:{"Spielstand 1":{chapter:1,spoilers:true,items:seed,goals:categories}},active:"Spielstand 1"};
@@ -82,7 +81,7 @@ function undo(){if(history.length){db=JSON.parse(history.pop());save();render()}
 function edit(id){editing=slot().items.find(i=>i.id===id)||null;photo=editing?.photo||"";tab="edit";render()}
 function mark(id,value){mutate(()=>{const i=slot().items.find(x=>x.id===id);if(i)i.status=value})}
 function sale(id){const i=slot().items.find(x=>x.id===id);let msg="";if(i.risk==="Einmalig"||i.risk==="Verpassbar")msg="NICHT VERKAUFEN: als verpassbar/einmalig markiert.";else if(i.risk==="Unbekannt")msg="Wiederbeschaffbarkeit nicht bestätigt: vorsichtshalber behalten.";else if(i.risk==="Selten")msg="Seltene Variante: vor Verkauf Fundort prüfen.";else if(i.risk==="Vermutlich wiederbeschaffbar")msg="Respawn nicht sicher bestätigt: Risiko bleibt.";else msg="Als wiederbeschaffbar markiert. Bitte Quelle verifizieren.";if(i.score!==""&&i.score!=null&&Number(i.score)>=8)msg+=" Hohe Leistungsbewertung.";alert(msg)}
-function visibleCategory(i){return i.cat==="Tresore & Hinweise"?"Verpassbare Inhalte":i.cat}
+function visibleCategory(i){return i.cat}
 function collectionVisible(i){return visibleCategories.includes(visibleCategory(i))}
 function allCollectionItems(){
  const unique=new Map();
@@ -107,7 +106,7 @@ function recoveryInfo(i){
  if(i.loss_category&&i.loss_detail)return {title:i.loss_label||"Individuell geprüft",description:i.loss_detail,color:["unique_weapon","shop_unlock","edition_unlock"].includes(i.loss_category)?"ok":["mission_missable","story_reward"].includes(i.loss_category)?"warn":"",confidence:i.loss_confidence||"mittel",sources:i.loss_sources||[],verified:true};
  if(i.cat==="Waffen & Ausrüstung")return {title:"Besitz entscheidet",description:"Gekaufte Waffen sowie freigeschaltete besondere Varianten können normalerweise im Waffenlager erneut ausgerüstet werden. Aufgehobene gewöhnliche Waffen sind dagegen bei Tod oder Festnahme verlierbar. Der Erwerbsweg dieses Eintrags wurde nicht einzeln geprüft.",color:"",confidence:"allgemeine Spielregel",sources:["https://www.gamesradar.com/games/grand-theft-auto/gta-6-weapon-ownership-explained/"],verified:false};
  if(i.cat==="Fahrzeuge")return {title:"Registrierung prüfen",description:"Normale Fahrzeuge können unregistriert verloren gehen. Feste Standout-Fundorte bieten häufig Respawns; Gangverstecke und Story-Belohnungen sind Ausnahmen. Dieses Fahrzeug wurde nicht individuell geprüft.",color:"",confidence:"allgemeine Spielregel",sources:["https://www.keengamer.com/articles/guides/gta-6-standout-vehicles-how-to-find-register-and-respawn-rare-cars/"],verified:false};
- if(["Hauptmissionen","Nebenmissionen","Optionale Aufträge","Verpassbare Inhalte","Tresore & Hinweise"].includes(i.cat))return {title:"Frist nicht geprüft",description:"Manche Inhalte hängen von Kapitel oder Entscheidungen ab. Für diesen Eintrag wurde keine konkrete Frist bestätigt.",color:"",confidence:"nicht geprüft",sources:[],verified:false};
+ if(["Hauptmissionen","Nebenmissionen","Tresore & Hinweise"].includes(i.cat))return {title:"Frist nicht geprüft",description:"Manche Inhalte hängen von Kapitel oder Entscheidungen ab. Für diesen Eintrag wurde keine konkrete Frist bestätigt.",color:"",confidence:"nicht geprüft",sources:[],verified:false};
  if(["Kleidung","Outfits","Tattoos","Make-up","Frisuren & Bärte","Masken","Brillen","Schmuck & Accessoires","Waffenlackierungen","Waffenaufsätze","Fahrzeugmods"].includes(i.cat))return {title:"Freischaltung prüfen",description:"Gekaufte oder freigeschaltete Styles sind meist erneut verfügbar; Belohnungen und Modifikationen können Sonderregeln haben. Nicht einzeln geprüft.",color:"",confidence:"allgemeine Einschätzung",sources:[],verified:false};
  return {title:"Nicht geprüft",description:"Keine verlässliche Auskunft zur Wiederbeschaffung vorhanden.",color:"",confidence:"nicht geprüft",sources:[],verified:false};
 }
@@ -144,7 +143,7 @@ function standoutGroup(item){return item.standout_group||"Nicht zugeordnet"}
 function browseDisplayCategory(cat){return cat==="Fahrzeuge"?"Vehicles":cat==="Waffen & Ausrüstung"?"Weapons":cat}
 function countProgress(items){return items.filter(i=>i.status==="Entdeckt"||i.status==="Besessen"||i.status==="Erledigt").length}
 function guideCategoryIcon(name){
- const icons={"Fahrzeuge":"🚗","Vehicles":"🚗","Standouts":"🏎️","Mudder":"🚙","Ultra-Luxe":"💎","Ripped & Shredded":"🏁","Standardfahrzeuge":"🚘","Waffen & Ausrüstung":"🔫","Weapons":"🔫","Fahrzeugmods":"🔧","Waffenaufsätze":"🔩","Waffenlackierungen":"🎨","Hauptmissionen":"🎯","Nebenmissionen":"📋","Optionale Aufträge":"🗒️","Verpassbare Inhalte":"⚠️","Tattoos":"🖋️","Make-up":"💄","Masken":"🎭","Brillen":"🕶️","Kleidung":"👕","Outfits":"👗","Frisuren & Bärte":"💇","Schmuck & Accessoires":"💍","Sammelobjekte":"🗺️","Aktivitäten":"🎮","Trophäen":"🏆","Immobilien":"🏠","Tiere":"🐊","Geschäfte":"🏪","Radio & Musik":"🎵","Orte":"📍","Charaktere":"👥","Cheats & Freischaltungen":"🔑","Oberteile":"👚","Unterteile":"👖","Schuhe":"👟","Kopfbedeckungen":"🎩","Jacken & Mäntel":"🧥","Kleider & Anzüge":"👗","Unterwäsche & Bademode":"🩱","Sonstige Kleidung":"🧵"};
+ const icons={"Fahrzeuge":"🚗","Vehicles":"🚗","Standouts":"🏎️","Mudder":"🚙","Ultra-Luxe":"💎","Ripped & Shredded":"🏁","Standardfahrzeuge":"🚘","Waffen & Ausrüstung":"🔫","Weapons":"🔫","Fahrzeugmods":"🔧","Waffenaufsätze":"🔩","Waffenlackierungen":"🎨","Hauptmissionen":"🎯","Nebenmissionen":"📋","Tattoos":"🖋️","Make-up":"💄","Masken":"🎭","Brillen":"🕶️","Kleidung":"👕","Outfits":"👗","Frisuren & Bärte":"💇","Schmuck & Accessoires":"💍","Sammelobjekte":"🗺️","Aktivitäten":"🎮","Trophäen":"🏆","Immobilien":"🏠","Tiere":"🐊","Geschäfte":"🏪","Radio & Musik":"🎵","Orte":"📍","Charaktere":"👥","Cheats & Freischaltungen":"🔑","Oberteile":"👚","Unterteile":"👖","Schuhe":"👟","Kopfbedeckungen":"🎩","Jacken & Mäntel":"🧥","Kleider & Anzüge":"👗","Unterwäsche & Bademode":"🩱","Sonstige Kleidung":"🧵"};
  return icons[name]||"📦";
 }
 function clothingGroup(item){
@@ -196,7 +195,7 @@ const guideSections=[
  {title:"Autos & Garage",categories:["Fahrzeuge","Fahrzeugmods"]},
  {title:"Waffen & Ausrüstung",categories:["Waffen & Ausrüstung","Waffenaufsätze","Waffenlackierungen"]},
  {title:"Mode & Styling",categories:["Kleidung","Outfits","Schmuck & Accessoires","Brillen","Masken","Tattoos","Frisuren & Bärte","Make-up"]},
- {title:"Aufgaben & Sammeln",categories:["Hauptmissionen","Nebenmissionen","Optionale Aufträge","Verpassbare Inhalte","Sammelobjekte","Aktivitäten","Trophäen"]},
+ {title:"Aufgaben & Sammeln",categories:["Hauptmissionen","Nebenmissionen","Sammelobjekte","Aktivitäten","Trophäen"]},
  {title:"Leonida entdecken",categories:["Immobilien","Tiere","Geschäfte","Radio & Musik","Orte","Charaktere","Cheats & Freischaltungen"]}
 ];
 function guideSectionHtml(rows,attributes){
