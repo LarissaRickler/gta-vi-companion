@@ -31,7 +31,7 @@ Spoilerarmer, mobil nutzbarer Completionist-Guide für GTA VI, angelehnt an die 
 
 **Daten- und Statusprinzip gilt unverändert:** zentraler Katalog und persönlicher Layer pro Spielstand; Kategorien erhalten passende Marker. Fahrzeuge: entdeckt und im Besitz separat, verkauft/verloren bei Bedarf. Waffen: gefunden (ein Häkchen), kein Verkauf/unnötiger Besitzstatus. Referenzbild und eigenes Foto separat.
 
-**Umsetzungsstatus bei Beschluss:** Diese Navigation ist die **entschiedene Zielansicht**, aber beim letzten Code-Check hatte `index.html` noch „Übersicht“, „Sammlung“, „Kamera“, „Quests“ und „Einstellungen“ als Tabs. Die bloße Dokumentation ist **keine Implementierung** oder Bestätigung eines Netlify-Deployments. Nach Änderung: Spielstände sichern, Navigation testen, Git-Commit und Live-Deploy separat prüfen.
+**Implementierungsstand (08.12.2026):** Die Navigation wurde in `index.html` umgesetzt: nur noch „Sammlung“, „Kamera“ und „Einstellungen“. „Sammlung“ ist der Standardtab, der bisherige Übersichts-Fortschritt steht über den Katalogkategorien, und ein erneuter Klick auf den Tab setzt die Untergruppen-Navigation zur Hauptsammlung zurück. Die Tabs „Übersicht“ und „Quests“ sind aus der Hauptnavigation entfernt; alte Spielstanddaten wurden nicht migriert oder gelöscht. Umsetzung in den Git-Commits `a1ddecf` und `3f1d09d`. **Nicht damit verwechselt werden:** Die kategoriespezifischen Fortschrittsflags, Katalog/Progress-Migration und gesamte neue Item-Detailseite sind weiterhin offene Aufgaben. Netlify-Live-Deployment gesondert prüfen.
 
 ## Datenmodell: Katalog UND Fortschritt strikt trennen (entschieden)
 
