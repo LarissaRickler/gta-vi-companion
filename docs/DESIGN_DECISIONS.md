@@ -58,6 +58,50 @@ Auf Kacheln nur **passende** Buttons und Fortschrittsbegriffe anzeigen. Gewünsc
 - Quellen und Rechte/Lizenzen sichtbar respektieren. Mehrere vorhandene geeignete Datenbanken/Anbieter zusammenführen, IDs deduplizieren. Fortschrittsdaten dabei niemals überschreiben.
 - Wiederbeschaffbarkeit/Missable nicht aus allgemeinem Bauchgefühl ableiten: pro Item prüfen oder sichtbar „Unbekannt/nicht verifiziert“ angeben.
 
+## Präzisierte Screens / Navigation und Felder (Nachtrag 08.12.2026)
+
+### Sammlung: Kategorien und Unterkategorien
+
+- Startseite zeigt **Kategorie-Kacheln mit Icon, tatsächlicher Anzahl und Fortschrittsbalken** (keine separaten, redundanten Übersicht-/Katalog-/Sammlungstabs).
+- Klick auf **Fahrzeuge** zeigt die **belegten spielinternen Untergruppen** als Kacheln, etwa Standouts, Ultra-Luxe, Mudder und Ripped & Shredded; die tatsächliche Verschachtelung **nach Datenquelle/Spielstruktur** bestimmen, nicht Gruppen künstlich als Geschwister oder Untergruppen erfinden.
+- Jede Untergruppen-Kachel hat Icon, Zahl und relevante Fortschrittsbalken; **Fahrzeuge** getrennt „entdeckt/gesamt“ und „besessen/gesamt“, andere Kategorien nur passende Kennzahlen.
+- Die Oberfläche enthält Filter für alle, entdeckt, nicht entdeckt, im Besitz (wo sinnvoll), riskant und missable (nur als **Eigenschaft** von Items, nicht als wieder eingeführte eigene Kategorie). Filter mit fehlender Bedeutung in einer Kategorie ausblenden.
+
+### Item-Detailseite
+
+- Referenzbild aus Datenquelle, Name, Basisfahrzeug (sofern belegt), Beschreibung, Fundort/Freischaltung, Stats, Wiederbeschaffbarkeit und belegte Warnung.
+- Kategorienabhängige **Checkboxen/Schalter**, keine allgegenwärtige Liste mit sinnlosen Optionen. **Fahrzeug:** Entdeckt, Im Besitz, Verkauft/Verloren; zusätzlich „Foto hinzugefügt“ als aus vorhandenem Nutzerfoto abgeleiteter Indikator und „Als riskant markieren“ als **persönlicher Warnmarker**, getrennt von quellengeprüftem Missable-Fakt. Verkauf/Verlust führt zu nicht mehr im Besitz, aber Entdeckung bleibt erhalten.
+- Persönliches Foto hochladen, persönliche Notiz bearbeiten/speichern und optional Entdeckungsdatum/Charakter dokumentieren. Warnmarker ist nicht automatisch ein objektiv verifizierter Fakt.
+- Bei **Waffen** ist „Gefunden“ ausreichend und soll nicht zusätzlich „Besessen“ verlangen. Ein Item kann erst dann als abgeschlossen gezählt werden, wenn sein kategorietypischer Kernstatus erfüllt ist.
+
+### Bilddarstellung: zwei explizit getrennte Rollen
+
+1. **Datenbank-/Referenzbild** = Bild des konkreten Katalogitems, mit Quellen-/Lizenzbezug; auf Kacheln und Detailseite anzeigen, sofern vorhanden.
+2. **Eigenes Beweisfoto** = Nutzerscreenshot/Handyfoto im persönlichen Spielstand-Layer. Auf Detailseite **zusätzlich** separat anzeigen, nicht Referenzbild ersetzen und nicht global allen Spielständen zuschreiben.
+3. Ohne zulässiges Katalogbild Icon-Placeholder; niemals frei erfundenes Bild einer anderen Variante.
+
+### Zieldatenmodell / Schnittstellenvertrag (Konzept, noch nicht migriert)
+
+`catalog_items` (Stammdaten): `id`, `name`, `category`, `subcategory`, `type`, `description`, `location`, `obtain_method`, `reacquirable`, `missable`, `warning_text`, `image_url`, `thumb_url`, `stats`, `source`. Zusatzfelder für Quellenqualität/Lizenz und Basisfahrzeug, sofern vorhanden. `reacquirable`/`missable` unterstützen **unbekannt** (nicht automatisch false setzen).
+
+`user_progress` (pro `save_id` + `item_id`, eindeutige Kombination): `save_id`, `item_id`, `discovered`, `owned`, `sold`, `lost`, `completed`, `photo_added`, `user_photo`, `notes`, `character`, `updated_at`; optional `discovered_at`, `user_risk_flag` und weitere kategoriespezifische Flags. `photo_added` sollte konsistent aus dem vorhandenen Bild ableitbar sein. Diese Tabelle ist ein **konzeptionelles Schema**, keine Behauptung über eine schon vorhandene Supabase-DB. Weiterhin lokale Spielstände zuverlässig erhalten, bis Speicherort und Migration explizit implementiert/getestet wurden.
+
+### Umgang mit „selber erfasst“ und Migration
+
+- Keine **eigene lose Sammlungskategorie** „selber erfasst“: bei Foto/Erfassung zuerst anhand eindeutiger ID oder überprüfter Merkmale zu `catalog_items` matchen, dann nur `user_progress` ändern.
+- Alte lose Einträge **nicht löschen**; sicher migrieren/zuordnen. Bei mehrdeutigem Match Nutzerbestätigung verlangen, ohne unbemerkte Duplikate oder falsche Besitznachweise. Nicht zuordenbare Funde als temporär/unbestätigt markieren, ohne als offizielle Katalogitems auszugeben.
+- Die gewünschten bestehenden Datenquellen für Fahrzeuge, Waffen, Mods, Kleidung und Kosmetik nutzen; Bilder nur aus passenden Bildfeldern. Fortschrittslayer darf beim Datenupdate niemals zurückgesetzt werden.
+
+### Vereinbarte Umsetzungsreihenfolge (noch Aufgaben, keine Erfolgsmeldung)
+
+1. Sammlung-/Katalogansicht zu ACNH-ähnlichen Kategorien/Unterkategorien mit korrekten Zählern umbauen.
+2. Status als unabhängigen, kategorietypischen User-Layer modellieren und mit vorhandenen Spielständen kompatibel migrieren.
+3. Detailseiten mit Katalogbild **plus** separatem eigenem Foto, Warnmarker und Notiz gestalten.
+4. Bestehende eigene Einträge zum zentralen Katalog matchen; unklare Zuordnung bestätigen lassen.
+5. Warnlogik nur auf belegte Risiken / klar als unbekannt ausgewiesene Fälle anwenden; persönliche Warnmarker nicht als Quellenfakt ausgeben.
+
+**Konfliktauflösung:** Die ältere Beispielaufzählung „Quests“/„missable Content“ bezeichnet mögliche Katalogeigenschaften bzw. belegte Inhalte, **nicht** die abgeschaffte Quests-Hauptnavigation oder die zwei ausdrücklich entfernten Kategorien „Optionale Aufträge“/„Verpassbare Inhalte“.
+
 ## Explizit entfernte Funktionen/Kategorien (entschieden am 08.12.2026)
 
 - **„Optionale Aufträge“** und **„Verpassbare Inhalte“** als Sammlungskategorien entfernen, weil kein belastbarer Quellenkatalog vorlag. Zuletzt in Git-Commit `19cffce` aus der sichtbaren Kategorisierung entfernt. Auch keine leeren Fortschrittskarten/Filter dafür anzeigen.
