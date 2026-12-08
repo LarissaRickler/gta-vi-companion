@@ -27,3 +27,11 @@ Daten-Abdeckungsgrad und Fortschrittsanzeige sind getrennt: Bei einer Kategorie 
 - **Externe Referenzen:** VCML Fits (kein verifizierter offen lizenzierter API-Export), vice-city.app (API-Schlüssel für JSON erforderlich). Nicht ohne Einwilligung oder Nachnutzungsrecht importiert.
 - **Status:** Unter Einstellungen erscheinen Ladefehler, Datenmengen und ein gemeinsamer Aktualisieren-Knopf. Es gibt keinen Anspruch auf vollständige Quest- oder Kosmetikerfassung; Hinweise zur Wiederbeschaffbarkeit sind lediglich dort individuell verifiziert, wo die Quelldaten dies tragen.
 - **Lizenzen:** [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Externe Datensätze bleiben dem jeweils genannten Lizenzmodell unterstellt.
+
+## Sammlungs-Galerie v1.18 (08.12.2026)
+
+- Hauptnavigation zeigt die Gesamtsammlung wie einen Completionist-Guide: Abschnitte mit 3-spaltigen Kategorie-Kacheln, Piktogrammen, Zählern und Fortschrittsbalken.
+- Fahrzeugdetails und andere Objekte nutzen zweispaltige Galeriekarten mit Statusindikator und direkten **Entdeckt**-/ **Besessen**-Schaltflächen. Detailseite weiterhin für Fundort, Werte, Wiederbeschaffbarkeit und Quellen.
+- Datenbankdaten bleiben zentral im Katalog; im bestehenden lokalen Spielstand werden beim Abhaken nur die Identifikation und der persönliche Status ergänzt. Alte Einträge bleiben rückwärtskompatibel und können weiterhin über Namen/Quelle zugeordnet werden.
+- Die Kleiderkategorie besitzt Untergruppen für Oberteile, Unterteile, Schuhe, Kopfbedeckungen, Jacken & Mäntel, Kleider & Anzüge, Unterwäsche & Bademode sowie Rest.
+- Bilder werden ausschließlich aus expliziten Datenquellen-Feldern übernommen; zwei kleine Ingame-Bilder von **Purple Drank Emerus** und **DIY Chavos** stammen aus vom Nutzer eingesandten Fotos. Bei fehlenden Bilddaten erscheinen neutrale Kategorie-Icons statt falscher Fahrzeugfotos.
