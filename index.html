@@ -29,6 +29,7 @@
 .gallery-open{width:100%;font-size:12px;margin-top:6px;min-height:34px;background:#3a2a57}
 .gallery-caption{font-size:12px;color:#ccbcd7;margin:4px 0}
 @media(min-width:650px){.guide-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery-image{height:145px}}
+.guide-section-title{font-size:16px;margin:18px 0 8px;padding:11px 12px;border-radius:12px;background:#574070;color:#ffe4f2;letter-spacing:.01em}
 </style></head><body>
 <header><div class="row"><div><small>PS5 • STORY MODE • SPOILERARM</small><h1>GTA VI Companion</h1></div><small>v1.18 • Sammlungs-Galerie</small></div></header>
 <nav id="nav"></nav><main id="root"></main>
@@ -191,6 +192,21 @@ function galleryCard(item){
  '<button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-status="Besessen" class="'+(status==="Besessen"?"owned":"")+'">✓ Besessen</button></div>'+
  '<button class="gallery-open" data-browse-item="'+name+'">Details & Fundort</button></article>';
 }
+const guideSections=[
+ {title:"Autos & Garage",categories:["Fahrzeuge","Fahrzeugmods"]},
+ {title:"Waffen & Ausrüstung",categories:["Waffen & Ausrüstung","Waffenaufsätze","Waffenlackierungen"]},
+ {title:"Mode & Styling",categories:["Kleidung","Outfits","Schmuck & Accessoires","Brillen","Masken","Tattoos","Frisuren & Bärte","Make-up"]},
+ {title:"Aufgaben & Sammeln",categories:["Hauptmissionen","Nebenmissionen","Optionale Aufträge","Verpassbare Inhalte","Sammelobjekte","Aktivitäten","Trophäen"]},
+ {title:"Leonida entdecken",categories:["Immobilien","Tiere","Geschäfte","Radio & Musik","Orte","Charaktere","Cheats & Freischaltungen"]}
+];
+function guideSectionHtml(rows,attributes){
+ const populated=populatedCategories();
+ return guideSections.map(section=>{
+  const cats=section.categories.filter(cat=>populated.includes(cat)&&rows.some(i=>i.cat===cat));
+  if(!cats.length)return "";
+  return '<h3 class="guide-section-title">'+esc(section.title)+'</h3><div class="guide-grid">'+cats.map(cat=>browseButtonHtml(browseDisplayCategory(cat),rows.filter(i=>i.cat===cat),attributes(cat))).join("")+'</div>';
+ }).join("");
+}
 function browseButtonHtml(title,rows,attrs,description=""){
  const fraction=rows.length?Math.round(countProgress(rows)*100/rows.length):0;
  return '<button class="guide-tile" '+attrs+'><span class="guide-icon">'+guideCategoryIcon(title)+'</span>'+
@@ -209,7 +225,7 @@ if(browseGroup)levels.push({label:browseGroup,depth:3});
 if(browseItem)levels.push({label:browseItem,depth:4});
 let html='<section><div class="row"><h2>'+(tab==="catalog"?"📚 Katalog":"Deine Sammlung")+'</h2><small>'+catalogueRows.length+' bekannte Einträge</small></div><div class="browse-crumb">'+levels.map((x,i)=>'<button data-browse-depth="'+x.depth+'" class="'+(i===levels.length-1?"primary":"")+'">'+esc(x.label)+'</button>').join('<span class="muted">›</span>')+'</div><p class="muted">Alle bekannten Inhalte sind auswählbar. Entdeckt und besessen werden getrennt gespeichert. Die Verpassbarkeit ist oft noch ungeprüft.</p></section>';
 if(!browseCategory){
- html+='<div class="guide-grid">'+populatedCategories().map(cat=>{const rows=catalogueRows.filter(i=>i.cat===cat);return browseButtonHtml(browseDisplayCategory(cat),rows,'data-browse-category="'+esc(cat)+'"',rows.length?"":"Daten für diese Kategorie noch nicht vorhanden")}).join("")+'</div>';
+ html+=guideSectionHtml(catalogueRows,cat=>'data-browse-category="'+esc(cat)+'"');
 }else if(browseCategory==="Fahrzeuge"&&!browseType){
  const rows=catalogueRows.filter(i=>i.cat==="Fahrzeuge");
  const standout=rows.filter(isStandout),standard=rows.filter(i=>!isStandout(i));
@@ -508,7 +524,7 @@ const discovered=valid.filter(i=>["Entdeckt","Besessen","Erledigt"].includes(i.s
 const owned=valid.filter(i=>["Besessen","Erledigt"].includes(i.status)).length;
 const percent=valid.length?Math.round(discovered*100/valid.length):0;
 html+='<section><div class="row"><b>Spielstand: '+esc(db.active)+'</b><small>Kapitel '+data.chapter+'</small></div><h2>Deine GTA-VI-Sammlung</h2><p><strong>'+discovered+'</strong> / '+valid.length+' bekannt · <strong>'+owned+'</strong> besessen/erledigt</p><div class="bar"><div style="width:'+percent+'%"></div></div><p class="muted">Fortschritt aus deinem Datenbankkatalog. Nicht mit dem offiziellen Spiel-Fortschritt gleichzusetzen.</p><button class="primary" data-go="items">Sammlung durchstöbern</button></section>';
-html+='<h2>Sammlungsbereiche</h2><p class="muted">Wie in einem Sammelguide: zuerst die Kategorie auswählen, dann einen Gegenstand entdecken oder als besessen markieren.</p><div class="guide-grid">'+populatedCategories().map(c=>{const rows=valid.filter(i=>i.cat===c);return browseButtonHtml(browseDisplayCategory(c),rows,'data-catalog-category="'+esc(c)+'"')}).join("")+'</div>';
+html+='<h2>Sammlungsbereiche</h2><p class="muted">Wie in einem Sammelguide: Bereich öffnen, Gegenstand auswählen und deinen Status markieren.</p>'+guideSectionHtml(valid,c=>'data-catalog-category="'+esc(c)+'"');
 html+='<section><h2>Quellen & Aktualisierung</h2><p class="muted">'+catalog.length+' Basiseinträge · '+saveCatalog.length+' Inventar-/Kosmetikdaten · '+externalCatalog.length+' Online-Einträge vor zusammengeführtem Dublettenabgleich.</p><p class="muted">Fehlende Kategorien werden ausgeblendet. Bilder erscheinen, wenn die Datenquelle eine passende Bilddatei angibt.</p><button data-go="settings">Datenquellen ansehen</button></section>';
 }else if(tab==="items"||tab==="catalog"){
 html+='<div id="browseRoot"></div>';
