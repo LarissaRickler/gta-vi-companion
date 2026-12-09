@@ -335,6 +335,9 @@ function getProgressRow(i){
  return layer[id];
 }
 function setProgressFlag(i,flag,on){
+ if(on&&["sold","lost"].includes(flag)&&isStandout(i)){
+  if(!confirm("Hinweis: Bei Standout-Fahrzeugen können exklusive Teile/Lackierungen sowie unregistrierte Fahrzeuge dauerhaft verloren gehen. Für dieses Exemplar ist ein erneuter Fund nicht bestätigt. Trotzdem den Status ändern?"))return;
+ }
  mutate(()=>{
   const mine=getProgressRow(i),p={...progressOf({...mine,cat:i.cat}),[flag]:on};
   if(flag==="owned"&&on){p.discovered=true;p.sold=false;p.lost=false}
