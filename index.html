@@ -345,6 +345,24 @@ function setProgressFlag(i,flag,on){
   mine.status=i.cat==="Fahrzeuge"?(p.owned?"Besessen":p.sold?"Verkauft":p.lost?"Verpasst":p.discovered?"Entdeckt":"Offen"):p.completed?"Erledigt":p.discovered?"Entdeckt":"Offen";
  });
 }
+function setProgressChoice(i,field,value){
+ if(field!=="originalLook"||!["unknown","original","modified"].includes(value))return;
+ mutate(()=>{const row=getProgressRow(i);row.progress={...progressOf({...row,cat:i.cat}),[field]:value};row.lastSeenAt=new Date().toISOString()});
+}
+function itemSourceHtml(i){
+ const source=i.source_url||i.url||"";
+ const link=/^https:\/\//.test(source)?'<a href="'+esc(source)+'" rel="noopener noreferrer" target="_blank">Datenquelle öffnen</a>':"";
+ const status=i.verified_in_game===true?"Im Spiel bestätigt":i.verification_status||"Nicht einzeln verifiziert";
+ return '<section><h3>Datenherkunft</h3><p class="muted">'+esc(status)+'</p>'+(link?'<p>'+link+'</p>':"")+
+  (i.source_kind==="open_gta_map"?'<small>Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0. Community-Markierungen können unvollständig oder fehlerhaft sein.</small>':"")+'</section>';
+}
+function originalLookControls(i){
+ if(!isStandout(i))return "";
+ const chosen=progressOf(i).originalLook;
+ const values=[["unknown","Nicht geprüft"],["original","Originaloptik erhalten"],["modified","Optik verändert"]];
+ return '<label class="field">Originaloptik (eigene Angabe)<select id="browseOriginalLook">'+values.map(([value,label])=>
+ '<option value="'+value+'" '+(chosen===value?"selected":"")+'>'+label+'</option>').join("")+'</select></label>';
+}
 function progressControls(i){
  const p=progressOf(i),type=categoryProgressType(i.cat);
  const check=(flag,label,active)=>'<label class="progress-check"><input type="checkbox" data-progress-flag="'+flag+'" '+(active?"checked":"")+'><span>'+esc(label)+'</span></label>';
@@ -503,11 +521,11 @@ if(!browseCategory){
  (i.location?'<p><b>Fundort:</b> '+esc(i.location)+'</p>':"")+
  (i.obtain_method?'<p><b>Freischaltung:</b> '+esc(i.obtain_method)+'</p>':"")+
  (stats?'<h3>Leistungswerte</h3>'+stats:"")+
- '<h3>Dein Fortschritt</h3>'+progressControls(i)+
+ '<h3>Dein Fortschritt</h3>'+progressControls(i)+originalLookControls(i)+
  '<h3>Eigenes Beweisfoto</h3>'+(i.photo?'<img class="proof-photo" src="'+esc(i.photo)+'" alt="Eigenes Spielstandfoto">':'<p class="muted">Noch kein eigenes Foto gespeichert</p>')+
  '<label class="field">Foto hinzufügen oder ersetzen<input id="browsePhoto" type="file" accept="image/*"></label>'+
  '<label class="field">Persönliche Notiz<textarea id="browseNotes" placeholder="Notizen zu diesem Fund …">'+esc(i.userNotes||"")+'</textarea></label><button id="browseSaveNotes">Notiz speichern</button>'+
- recoveryDetails(i)+(i.url&&/^https:\/\//.test(i.url)?'<p><a target="_blank" rel="noopener" href="'+esc(i.url)+'">Quelle öffnen</a></p>':"")+'</article>';
+ recoveryDetails(i)+itemSourceHtml(i)+'</article>';
 }else{
  let rows=catalogueRows.filter(i=>i.cat===browseCategory);
  if(browseType)rows=rows.filter(i=>browseType==="Standouts"?isStandout(i):!isStandout(i));
@@ -531,6 +549,7 @@ if($("browseSearch"))$("browseSearch").oninput=e=>{const position=e.target.selec
 if($("browseMore"))$("browseMore").onclick=()=>{browsePageSize+=60;renderBrowse()};
 root.querySelectorAll("[data-progress-flag]").forEach(b=>b.onchange=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setProgressFlag(i,b.dataset.progressFlag,b.checked)});
 if($("browsePhoto"))$("browsePhoto").onchange=e=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setItemPhoto(i,e.target.files[0])};
+if($("browseOriginalLook"))$("browseOriginalLook").onchange=e=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setProgressChoice(i,"originalLook",e.target.value)};
 if($("browseSaveNotes"))$("browseSaveNotes").onclick=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)saveItemNotes(i,$("browseNotes").value)};
 if($("browseRisk"))$("browseRisk").onclick=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)alert(potentialLossWarning(i))};
 }
