@@ -101,6 +101,12 @@ const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected ':'')+'value="'+esc(x)
 function save(){try{localStorage.setItem("gta-vi-companion-v06",JSON.stringify(db));notice="Gespeichert."}catch{notice="Speicher voll: Backup exportieren."}}
 const KNOWN_VEHICLE_MAKERS=["Progen","Dinka","Declasse","Vapid","Nagasaki","Pegassi","Grotti","Bravado","Canis","Obey","Karin","Pfister","Annis","Ocelot","Lampadati","Benefactor","Dewbauchee","Maibatsu","Albany","Bollokan","Coil","Übermacht","Ubermacht","Enus","Fathom","Gallivanter","Hijak","Imponte","Invetero","JoBuilt","Mammoth","MTL","Overflod","Schyster","Truffade","Western","Weeny","Willard","Zirconium","Classique","Del Perro","HVY","BF","Brute","Cheval","Emperor","Överflöd"].map(foldName).sort((a,b)=>b.length-a.length);
 function catalogKey(item){
+ // Collectible/activity map pins represent individual physical locations:
+ // identical display names do NOT make them the same collected item.
+ const stable=String(item.catalog_id||item.sourceId||item.id||"");
+ if(["Sammelobjekte","Aktivitäten"].includes(item.cat)&&
+   (item.source_kind==="open_gta_map"||/^openmap-/.test(stable)))
+  return "MAP-LOCATION:"+stable;
  let name=foldName(item.name);
  if(item.cat==="Fahrzeuge"){
   const candidates=item.maker?[foldName(item.maker),...KNOWN_VEHICLE_MAKERS]:KNOWN_VEHICLE_MAKERS;
@@ -167,7 +173,14 @@ function migrateLegacyProgress(){
     const choices=byName.get(catalogKey(old))||[];
     // Multiple imported sources for the exact same name/category are aliases
     // of one catalog identity. Different normalized names are not guessed.
-    if(choices.length)match=choices.find(x=>x.source_kind!=="open_gta_map")||choices[0];
+    if(choices.length===1)match=choices[0];
+    else if(choices.length>1){
+      // A repeated generic map label cannot identify a unique location.
+      const nonMap=choices.filter(x=>x.source_kind!=="open_gta_map");
+      const distinct=new Set(nonMap.map(x=>catalogKey(x)));
+      if(nonMap.length&&distinct.size===1)match=nonMap[0];
+      else {ambiguous++;continue}
+    }
    }
    if(!match){unmatched++;continue}
    const id=String(match.id);
@@ -459,11 +472,11 @@ function itemVisual(item,large=false){
  (!large?'<span class="gallery-state '+(progressOf(item).owned?"owned":isTracked(item)?"discovered":"")+'">'+esc(progressOf(item).owned?"Im Besitz":isTracked(item)?"✓ Erfasst":"Offen")+'</span>':"")+'</div>';
 }
 function galleryCard(item){
- const name=esc(item.name),cat=esc(item.cat),p=progressOf(item),type=categoryProgressType(item.cat);
- const buttons=type==="vehicle"?'<button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-flag="discovered" class="'+(p.discovered?"picked":"")+'">✓ Entdeckt</button><button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-flag="owned" class="'+(p.owned?"owned":"")+'">✓ Im Besitz</button>'
- :'<button data-quick-name="'+name+'" data-quick-cat="'+cat+'" data-quick-flag="'+(type==="discovered"?"discovered":"completed")+'" class="'+(isTracked(item)?"picked":"")+'">✓ '+(type==="task"?"Abgeschlossen":type==="found"?"Gefunden":type==="discovered"?"Entdeckt":"Gesammelt")+'</button>';
+ const name=esc(item.name),cat=esc(item.cat),itemId=esc(item.catalog_id||item.id),p=progressOf(item),type=categoryProgressType(item.cat);
+ const buttons=type==="vehicle"?'<button data-quick-id="'+itemId+'" data-quick-flag="discovered" class="'+(p.discovered?"picked":"")+'">✓ Entdeckt</button><button data-quick-id="'+itemId+'" data-quick-flag="owned" class="'+(p.owned?"owned":"")+'">✓ Im Besitz</button>'
+ :'<button data-quick-id="'+itemId+'" data-quick-flag="'+(type==="discovered"?"discovered":"completed")+'" class="'+(isTracked(item)?"picked":"")+'">✓ '+(type==="task"?"Abgeschlossen":type==="found"?"Gefunden":type==="discovered"?"Entdeckt":"Gesammelt")+'</button>';
  return '<article class="gallery-card">'+itemVisual(item)+'<span class="gallery-title">'+name+'</span><p class="gallery-subtitle">'+esc(item.maker||item.cls||item.person||item.cat)+'</p>'+
- '<div class="gallery-action">'+buttons+'</div><button class="gallery-open" data-browse-item="'+name+'">Details & Fundort</button></article>';
+ '<div class="gallery-action">'+buttons+'</div><button class="gallery-open" data-browse-item="'+itemId+'">Details & Fundort</button></article>';
 }
 const guideSections=[
  {title:"Autos & Garage",categories:["Fahrzeuge","Fahrzeugmods"]},
@@ -492,7 +505,7 @@ const levels=[{label:"Sammlung",depth:0}];
 if(browseCategory)levels.push({label:browseDisplayCategory(browseCategory),depth:1});
 if(browseType)levels.push({label:browseType,depth:2});
 if(browseGroup)levels.push({label:browseGroup,depth:3});
-if(browseItem)levels.push({label:browseItem,depth:4});
+if(browseItem){const selected=catalogueRows.find(i=>String(i.catalog_id||i.id)===browseItem);levels.push({label:selected?.name||"Details",depth:4})}
 let html='<section><div class="row"><h2>'+(tab==="catalog"?"📚 Katalog":"Deine Sammlung")+'</h2><small>'+catalogueRows.length+' bekannte Einträge</small></div><div class="browse-crumb">'+levels.map((x,i)=>'<button data-browse-depth="'+x.depth+'" class="'+(i===levels.length-1?"primary":"")+'">'+esc(x.label)+'</button>').join('<span class="muted">›</span>')+'</div><p class="muted">Alle bekannten Inhalte sind auswählbar. Entdeckt und besessen werden getrennt gespeichert. Die Verpassbarkeit ist oft noch ungeprüft.</p></section>';
 if(!browseCategory){
  html+=guideSectionHtml(catalogueRows,cat=>'data-browse-category="'+esc(cat)+'"');
@@ -516,7 +529,7 @@ if(!browseCategory){
 
 }else if(browseItem){
  const rows=catalogueRows.filter(i=>i.cat===browseCategory&&(!browseType||(browseType==="Standouts"?isStandout(i):!isStandout(i)))&&(!browseGroup||(browseGroupFor(i)===browseGroup)));
- const i=rows.find(x=>x.name===browseItem);
+ const i=rows.find(x=>String(x.catalog_id||x.id)===browseItem);
  if(!i){browseItem="";root.innerHTML=html+'<p>Gegenstand nicht mehr in dieser Kategorie verfügbar.</p>';return}
  const stats=i.stats&&typeof i.stats==="object"?Object.entries(i.stats).filter(([k,v])=>v!==null&&v!==undefined).map(([k,v])=>'<div class="row" style="padding:5px 0"><span>'+esc(({"speed":"Geschwindigkeit","acceleration":"Beschleunigung","asphalt_handling":"Straßenhandling","offroad_handling":"Geländehandling","strength":"Robustheit","damage":"Schaden","accuracy":"Präzision","handling":"Handling","range":"Reichweite"})[k]||k)+'</span><b>'+esc(v)+'/10</b></div>').join(""):"";
  html+='<article><h2>'+esc(i.name)+'</h2><p class="muted">Referenzbild aus Katalog</p>'+itemVisual(i,true)+
@@ -548,15 +561,15 @@ root.querySelectorAll("[data-browse-type]").forEach(b=>b.onclick=()=>{browseType
 root.querySelectorAll("[data-browse-group]").forEach(b=>b.onclick=()=>{browseGroup=b.dataset.browseGroup;browseItem="";renderBrowse()});
 root.querySelectorAll("[data-browse-item]").forEach(b=>b.onclick=()=>{browseItem=b.dataset.browseItem;renderBrowse()});
 root.querySelectorAll("[data-browse-filter]").forEach(b=>b.onclick=()=>{browseFilter=b.dataset.browseFilter;renderBrowse()});
-root.querySelectorAll("[data-quick-flag]").forEach(b=>b.onclick=()=>{const i=all.find(x=>x.name===b.dataset.quickName&&x.cat===b.dataset.quickCat);if(i)setProgressFlag(i,b.dataset.quickFlag,!progressOf(i)[b.dataset.quickFlag])});
+root.querySelectorAll("[data-quick-flag]").forEach(b=>b.onclick=()=>{const i=all.find(x=>String(x.catalog_id||x.id)===b.dataset.quickId);if(i)setProgressFlag(i,b.dataset.quickFlag,!progressOf(i)[b.dataset.quickFlag])});
 root.querySelectorAll("[data-quick-risk]").forEach(b=>b.onclick=()=>{const i=all.find(x=>x.name===b.dataset.quickRisk&&x.cat===b.dataset.quickCat);if(i)alert(potentialLossWarning(i))});
 if($("browseSearch"))$("browseSearch").oninput=e=>{const position=e.target.selectionStart;browseQuery=e.target.value;browsePageSize=60;renderBrowse();const field=$("browseSearch");field.focus();field.setSelectionRange(position,position)};
 if($("browseMore"))$("browseMore").onclick=()=>{browsePageSize+=60;renderBrowse()};
-root.querySelectorAll("[data-progress-flag]").forEach(b=>b.onchange=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setProgressFlag(i,b.dataset.progressFlag,b.checked)});
-if($("browsePhoto"))$("browsePhoto").onchange=e=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setItemPhoto(i,e.target.files[0])};
-if($("browseOriginalLook"))$("browseOriginalLook").onchange=e=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)setProgressChoice(i,"originalLook",e.target.value)};
-if($("browseSaveNotes"))$("browseSaveNotes").onclick=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)saveItemNotes(i,$("browseNotes").value)};
-if($("browseRisk"))$("browseRisk").onclick=()=>{const i=all.find(x=>x.name===browseItem&&x.cat===browseCategory);if(i)alert(potentialLossWarning(i))};
+root.querySelectorAll("[data-progress-flag]").forEach(b=>b.onchange=()=>{const i=all.find(x=>String(x.catalog_id||x.id)===browseItem);if(i)setProgressFlag(i,b.dataset.progressFlag,b.checked)});
+if($("browsePhoto"))$("browsePhoto").onchange=e=>{const i=all.find(x=>String(x.catalog_id||x.id)===browseItem);if(i)setItemPhoto(i,e.target.files[0])};
+if($("browseOriginalLook"))$("browseOriginalLook").onchange=e=>{const i=all.find(x=>String(x.catalog_id||x.id)===browseItem);if(i)setProgressChoice(i,"originalLook",e.target.value)};
+if($("browseSaveNotes"))$("browseSaveNotes").onclick=()=>{const i=all.find(x=>String(x.catalog_id||x.id)===browseItem);if(i)saveItemNotes(i,$("browseNotes").value)};
+if($("browseRisk"))$("browseRisk").onclick=()=>{const i=all.find(x=>String(x.catalog_id||x.id)===browseItem);if(i)alert(potentialLossWarning(i))};
 }
 function itemHtml(i){return '<article><div class="row"><b>'+esc(i.name)+'</b><button data-edit="'+esc(i.id)+'">Bearbeiten</button></div><small>'+esc(i.cat)+' · '+esc(i.person||"Unklar")+'</small><p><span class="tag '+(protectedItem(i)?"warn":"")+'">'+esc(i.risk)+'</span><span class="tag">'+esc(i.status)+'</span>'+(i.score?'<span class="tag">Wertung '+esc(i.score)+'/10</span>':"")+'</p>'+(i.notes?'<p class="muted">'+esc(i.notes)+'</p>':"")+(i.photo?.startsWith("data:image/")?'<img class="photo" src="'+esc(i.photo)+'">':"")+'<div class="row"><select data-status="'+esc(i.id)+'">'+options(statuses,i.status)+'</select>'+(i.cat==="Fahrzeuge"||i.cat==="Waffen & Ausrüstung"?'<button data-sale="'+esc(i.id)+'">Prüfen</button>':"")+'</div></article>'}
 function bindItems(){document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>edit(b.dataset.edit));document.querySelectorAll("[data-sale]").forEach(b=>b.onclick=()=>sale(b.dataset.sale));document.querySelectorAll("[data-status]").forEach(b=>b.onchange=()=>mark(b.dataset.status,b.value))}
