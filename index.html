@@ -65,7 +65,7 @@ let sourceCatalogs={atlas:[],gang:[],town:[],map:[],vice:[]};
 let externalCatalog=[],externalStatus="Noch nicht synchronisiert",externalFetching=false,externalUpdated=0;
 let townStatus="Noch nicht synchronisiert";
 function refreshExternal(){
- const key=x=>String(x.name||"").normalize("NFD").toLocaleUpperCase().replace(/[^A-Z0-9]+/g," ")+"::"+x.cat;
+ const key=catalogKey;
  const combined=new Map();
  for(const provider of ["atlas","gang","town","map","vice"])for(const entry of sourceCatalogs[provider]||[]){
   if(!entry.name||!entry.cat)continue;
@@ -99,7 +99,16 @@ const protectedItem=i=>["Einmalig","Verpassbar"].includes(i.risk);
 const shown=()=>slot().items.filter(safe);
 const options=(a,v)=>a.map(x=>'<option '+(x===v?'selected ':'')+'value="'+esc(x)+'">'+esc(x)+'</option>').join("");
 function save(){try{localStorage.setItem("gta-vi-companion-v06",JSON.stringify(db));notice="Gespeichert."}catch{notice="Speicher voll: Backup exportieren."}}
-function catalogKey(item){return foldName(item.name)+"::"+item.cat}
+const KNOWN_VEHICLE_MAKERS=["Progen","Dinka","Declasse","Vapid","Nagasaki","Pegassi","Grotti","Bravado","Canis","Obey","Karin","Pfister","Annis","Ocelot","Lampadati","Benefactor","Dewbauchee","Maibatsu","Albany","Bollokan","Coil","Übermacht","Ubermacht","Enus","Fathom","Gallivanter","Hijak","Imponte","Invetero","JoBuilt","Mammoth","MTL","Overflod","Schyster","Truffade","Western","Weeny","Willard","Zirconium","Classique","Del Perro","HVY","BF","Brute","Cheval","Emperor","Överflöd"].map(foldName).sort((a,b)=>b.length-a.length);
+function catalogKey(item){
+ let name=foldName(item.name);
+ if(item.cat==="Fahrzeuge"){
+  const candidates=item.maker?[foldName(item.maker),...KNOWN_VEHICLE_MAKERS]:KNOWN_VEHICLE_MAKERS;
+  const brand=candidates.find(x=>x&&name.startsWith(x+" "));
+  if(brand)name=name.slice(brand.length+1);
+ }
+ return name+"::"+item.cat;
+}
 function progressMap(){const data=slot();if(!data.progress||typeof data.progress!=="object")data.progress={};return data.progress}
 function catalogId(item){return item.catalog_id||item.sourceId||item.id}
 // One-time safety copy before extending old save slots. Original slot.items stay intact.
@@ -772,7 +781,7 @@ async function loadAtlas(force=false){
  const valid=responses.flatMap(r=>r.items||[]);
  const errors=responses.filter(r=>r.error).map(r=>r.error);
  if(valid.length){
-  const key=i=>foldName(i.name)+"::"+i.cat;
+  const key=catalogKey;
   const unique=new Map();
   for(const item of valid)if(!unique.has(key(item)))unique.set(key(item),item);
   sourceCatalogs.atlas=[...unique.values()];refreshExternal();
