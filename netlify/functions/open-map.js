@@ -23,7 +23,11 @@ exports.handler=async(event)=>{
     source_url:"https://fbritoferreira.github.io/gta6/l/"+encodeURIComponent(x.id)+"/",data_source_url:"https://github.com/fbritoferreira/gta6",license:"CC BY 4.0 (original map data only)",
     verification_status:String(x.confidence||"community"),location:[x.area,x.region].filter(Boolean).join(" · ").slice(0,200),
     description:String(x.description||"").slice(0,2000),map_id:x.id,map_x:x.x,map_y:x.y,missable:null,reacquirable:null};
-   if(cat==="Fahrzeuge"){item.vehicle_collection="Standouts";item.standout_group="Nicht zugeordnet";item.group_verified=false}
+   if(cat==="Fahrzeuge"){
+    item.vehicle_collection="Standouts";item.standout_group="Nicht zugeordnet";item.group_verified=false;
+    const match=String(x.description||"").match(/(?:^|[\\s;])Set:\\s*([^;.,]+)\\s*(?:;|\\.|,|$)/i);
+    if(match&&match[1].trim().length<=60){item.standout_group=match[1].trim();item.group_verified=true;item.group_source="Open GTA 6 Map, explicit Set field in source description";item.group_confidence="community"}
+   }
    items.push(item);
   }
   return reply(200,{items,source:"Open GTA 6 Map (fbritoferreira)",source_url:"https://github.com/fbritoferreira/gta6",license:"CC BY 4.0",images_included:false,warning:"Third-party in-game screenshots excluded from source license."},"public, max-age=3600, s-maxage=86400");
