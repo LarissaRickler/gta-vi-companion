@@ -85,6 +85,9 @@ function refreshExternal(){
   else combined.set(k,entry);
  }
  externalCatalog=[...combined.values()];
+ // The source data is not the personal progress. Only exact source IDs or
+ // unambiguous exact name/category matches are automatically linked.
+ migrateLegacyProgress();
 }
 let cameraStream=null,cameraPhoto="",cameraMode="Fahrzeuge",scanMatches=[],scanText="",scanBusy=false,scanError="";let tab="items",q="",category="",statusFilter="",personFilter="",editing=null,photo="",notice="",history=[],collectionLimit=80;let browseCategory="",browseType="",browseGroup="",browseItem="",browseQuery="",browsePageSize=60,browseFilter="Alle";
 const $=id=>document.getElementById(id);
@@ -115,6 +118,7 @@ function migrateLegacyProgress(){
   if(entry.id)bySource.set(String(entry.id),entry);
  }
  let changed=0,ambiguous=0,unmatched=0;
+ if(!ensureMigrationBackup())return {changed:0,ambiguous:0,unmatched:0,backupFailed:true};
  for(const saveSlot of Object.values(db.slots||{})){
   if(!Array.isArray(saveSlot.items))continue;
   const layer=saveSlot.progress&&typeof saveSlot.progress==="object"?saveSlot.progress:{};
@@ -138,7 +142,7 @@ function migrateLegacyProgress(){
   }
   saveSlot.progress=layer;
  }
- if(changed&&ensureMigrationBackup()){
+ if(changed){
   db.schema_version=2;
   try{localStorage.setItem("gta-vi-companion-v06",JSON.stringify(db))}
   catch{catalogError="Migration nicht gespeichert: Speicherplatz prüfen und Backup exportieren."}
@@ -519,6 +523,67 @@ async function loadExternal(force=false){
  if(valid.length)try{localStorage.setItem("gta-vi-gtatown-cache-v1",JSON.stringify({time:Date.now(),items:valid}))}catch{townStatus+=" · Cache nicht gespeichert"}
  if(["home","items","catalog","settings"].includes(tab))render();
 }
+// Source: Open GTA 6 Map, CC BY 4.0 for original data ONLY (not screenshots).
+let mapStatus="Noch nicht geladen",viceStatus="API noch nicht verbunden",viceBusy=false;
+async function loadOpenMap(){
+ try{
+  const response=await fetch("/open-map-catalog.json",{cache:"no-cache"});
+  if(!response.ok)throw Error("HTTP "+response.status);
+  const payload=await response.json();
+  if(!Array.isArray(payload.items)||payload.license!=="CC BY 4.0")throw Error("Ungültige Quellen- oder Lizenzangabe");
+  sourceCatalogs.map=payload.items.filter(x=>x.id&&x.name&&x.cat&&x.source_kind==="open_gta_map");
+  mapStatus=sourceCatalogs.map.length+" Community-Einträge aus Open GTA 6 Map (CC BY 4.0). Kein Bildmaterial übernommen.";
+  refreshExternal();render();
+ }catch(e){mapStatus="Map-Katalog nicht geladen: "+String(e.message||e);render()}
+}
+function viceName(v){if(typeof v==="string")return v;if(v&&typeof v==="object")return v.en||v.fr||Object.values(v).find(x=>typeof x==="string")||"";return ""}
+function normalizeVice(entry,kind){
+ if(!entry||!entry.id||!viceName(entry.name))return null;
+ const attr=entry.attributes||{},standout=kind==="standout-vehicles";
+ const cat=["vehicles","standout-vehicles"].includes(kind)?"Fahrzeuge":kind==="weapons"?"Waffen & Ausrüstung":kind==="outfits"?"Outfits":"Sammelobjekte";
+ const group=attr.standout_group||attr.collection_set||attr.set||null;
+ const sourceUrls=Array.isArray(entry.sources)?entry.sources.filter(x=>x&&typeof x.url==="string").map(x=>x.url):[];
+ return {id:"vice-"+entry.id,name:viceName(entry.name),cat,
+  cls:String(attr.class||attr.category||attr.type||"").slice(0,120),maker:String(attr.brand||attr.manufacturer||"").slice(0,120),
+  description:viceName(entry.summary),base_vehicle:viceName(attr.base_vehicle),location:viceName(attr.place||attr.area||attr.district),
+  url:/^https:\/\//.test(entry.url||"")?entry.url:"https://vice-city.app/developers",
+  source_url:"https://vice-city.app/developers",source_kind:"vice_city_api",
+  verification_status:entry.verified_in_game?"im Spiel bestätigt":entry.reliability||"community",
+  verified_in_game:entry.verified_in_game===true,spoiler:entry.spoiler===true,
+  source_links:sourceUrls,vehicle_collection:standout?"Standouts":"Standardfahrzeuge",
+  standout_group:standout&&group?String(group):"Nicht zugeordnet",
+  group_verified:standout&&!!group,missable:null,reacquirable:null,
+  // API includes linked images on individual entries; do not hotlink copyrighted
+  // artwork without separately verified rights. User-owned photos remain independent.
+  image_url:""};
+}
+async function loadVice(force=false){
+ if(viceBusy)return;
+ let cache=null;try{cache=JSON.parse(localStorage.getItem("gta-vi-vice-cache-v1")||"null")}catch{}
+ if(!force&&cache&&Array.isArray(cache.items)&&Date.now()-cache.time<24*3600000){
+  sourceCatalogs.vice=cache.items;viceStatus="Vice-City.app (Cache): "+cache.items.length+" Datensätze";refreshExternal();render();return;
+ }
+ viceBusy=true;viceStatus="Vice-City.app wird geprüft …";render();
+ const sets=["vehicles","standout-vehicles","weapons","collectibles","outfits"],rows=[],warnings=[];
+ for(const set of sets){
+  try{
+   const response=await fetch("/.netlify/functions/vice?set="+set,{cache:"no-cache"});
+   if(response.status===503){viceStatus="API-Key in Netlify noch nicht eingerichtet (VICE_CITY_API_KEY).";break}
+   if(!response.ok)throw Error("HTTP "+response.status);
+   const payload=await response.json();
+   if(!Array.isArray(payload.items))throw Error("Ungültige API-Antwort");
+   rows.push(...payload.items.map(x=>normalizeVice(x,set)).filter(Boolean));
+   if(payload.meta?.total>payload.items.length)warnings.push(set+": nur "+payload.items.length+" von "+payload.meta.total);
+  }catch(e){warnings.push(set+": "+String(e.message||e))}
+ }
+ viceBusy=false;
+ if(rows.length){
+  sourceCatalogs.vice=rows;refreshExternal();
+  viceStatus="Vice-City.app: "+rows.length+" Datensätze"+(warnings.length?" · Teilbestand, nicht vollständig":"");
+  try{localStorage.setItem("gta-vi-vice-cache-v1",JSON.stringify({time:Date.now(),items:rows}))}catch{}
+ }else if(!viceStatus.includes("API-Key"))viceStatus="Keine neuen API-Daten geladen · "+warnings.slice(0,2).join("; ");
+ render();
+}
 const gangSets=[{path:"vehicles",cat:"Fahrzeuge"},{path:"weapons",cat:"Waffen & Ausrüstung"},{path:"stores",cat:"Geschäfte"},{path:"animals",cat:"Tiere"},{path:"radio",cat:"Radio & Musik"}];
 let gangBusy=false,gangStatus="Noch nicht synchronisiert";
 function normalizeGang(envelope,set){
@@ -762,7 +827,7 @@ html+='<section><h2>Vor der nächsten Mission prüfen</h2><p>Kapitel '+data.chap
 const i=editing||{name:"",cat:category||"Fahrzeuge",status:"Entdeckt",risk:"Unbekannt",chapter:data.chapter,person:"Beide",notes:"",cls:"",score:"",source:""};
 html+='<section><h2>'+(editing?"Eintrag bearbeiten":"Fund hinzufügen")+'</h2><form id="form"><label class="field">Name<input required name="name" value="'+esc(i.name)+'"></label><label class="field">Kategorie<select name="cat">'+options(categories,i.cat)+'</select></label><label class="field">Charakter<select name="person">'+options(["Jason","Lucia","Beide","Unklar"],i.person)+'</select></label><label class="field">Status<select name="status">'+options(statuses,i.status)+'</select></label><label class="field">Verlust-/Respawn-Risiko<select name="risk">'+options(riskLevels,i.risk)+'</select></label><label class="field">Kapitel (0 = unbekannt)<input name="chapter" type="number" min="0" value="'+Number(i.chapter||0)+'"></label><label class="field">Fahrzeug-/Waffenklasse<input name="cls" value="'+esc(i.cls)+'"></label><label class="field">Bewertung 0–10 (optional)<input name="score" type="number" min="0" max="10" step=".1" value="'+esc(i.score)+'"></label><label class="field">Hinweis, Fundort oder Frist<textarea name="notes">'+esc(i.notes)+'</textarea></label><label class="field">Quelle<input name="source" value="'+esc(i.source)+'"></label><label class="field">Foto aufnehmen<input type="file" id="photo" accept="image/*" capture="environment"></label><div id="preview">'+(photo?"Foto vorhanden":"")+'</div><button class="primary" type="submit">Speichern</button> '+(editing?'<button id="delete" type="button">Löschen</button>':"")+'</form></section>';
 }else if(tab==="settings"){
-html+='<section><h2>Spielstände</h2><select id="slot">'+options(Object.keys(db.slots),db.active)+'</select> <input id="newslot" placeholder="Neuer Spielstand" style="max-width:170px"> <button id="create">Anlegen</button></section><section><h2>Spoilerschutz</h2><label>Aktuelles Kapitel <input id="chapter" type="number" min="1" value="'+data.chapter+'"></label><p><label><input id="spoilers" type="checkbox" '+(data.spoilers?"checked":"")+'> Spätere Kapitel ausblenden</label></p></section><section><h2>GTA-Town-Datenquelle</h2><p class="muted">Öffentliche GTA-Town-JSON-Datensätze: Fahrzeuge, Waffen, Missionen, Trophäen und Herausforderungen. Abruf ist experimentell und kann bei Browser-/CORS-Sperren fehlschlagen.</p><p class="muted">'+esc(townStatus)+'</p><button id="syncTownSettings" class="primary" '+(externalFetching?'disabled':'')+'>↻ Daten online synchronisieren</button><p><a href="https://gtatown.com/creators/data" target="_blank" rel="noopener">Data: GTA Town · Quelle & Lizenz</a></p></section><section><h2>GTA Atlas – freie Daten</h2><p class="muted">Missionen, Sammelobjekte, Trophäen, Immobilien und weitere Daten werden beim Start automatisch geladen. '+esc(atlasStatus)+'</p><button id="syncAtlas" class="primary" '+(atlasBusy?'disabled':'')+'>↻ GTA Atlas aktualisieren</button><p><a href="https://atlasgta.com/data/" target="_blank" rel="noopener">Data: GTA Atlas (CC BY-SA 4.0)</a></p></section><section><h2>GTA6Gang – offene JSON-Daten</h2><p class="muted">'+esc(gangStatus)+'</p><button id="syncGang" class="primary" '+(gangBusy?'disabled':'')+'>↻ GTA6Gang aktualisieren</button><p><a href="https://gta6gang.com/pages/gta6-open-data.html" target="_blank" rel="noopener">Data: GTA6Gang (CC BY 4.0)</a></p></section><section><h2>Spielstanddaten & Kosmetik</h2><p class="muted">'+esc(saveCatalogStatus)+'</p><p><a href="https://github.com/NotHGM/gta6-hash-database" target="_blank" rel="noopener">PS5 Save-Item-Datenbank · MIT-Lizenz</a></p><p class="muted">Das sind echte Gegenstandsnamen aus Spielstand-Tabellen, nicht automatisch ein Nachweis über Shops oder Erwerbsorte.</p></section><section><h2>Alle Quellen</h2><button id="syncEverything" class="primary" '+(atlasBusy||gangBusy||externalFetching?'disabled':'')+'>↻ Alle Datenquellen synchronisieren</button><p class="muted">GTA Town: direkter Browserabruf (CORS kann blockieren). GTA Atlas und GTA6Gang: offene JSON-Dateien über Netlify. Die PS5-Spielstanddaten sind bereits als lokale Datei eingebunden. VCML und vice-city.app werden ohne geeignete API-Freigabe bzw. Schlüssel nicht automatisiert importiert.</p><p><a href="https://vicecitymedialab.com/en/database/fits" target="_blank" rel="noopener">VCML Fits (Kleidung & Tattoos)</a> · <a href="https://vice-city.app/developers" target="_blank" rel="noopener">vice-city.app (API-Schlüssel erforderlich)</a></p></section><section><h2>Datensicherung</h2><button id="export">JSON exportieren</button><label class="field">Backup importieren<input id="import" type="file" accept=".json,application/json"></label><button id="undo">Letzte Änderung rückgängig</button><p class="muted">Speicherung nur im Browser auf diesem Gerät. Neue Website-Adresse = anderer Speicher. Regelmäßig Backup exportieren.</p></section><section><p class="warn">Wichtig: Dieser Katalog ist noch nicht vollständig. Nicht jede Datenquelle zeigt einzelne Fundorte oder Erwerbsbedingungen. Keine PS5-Synchronisierung; Foto-Texterkennung experimentell.</p></section>';
+html+='<section><h2>Spielstände</h2><select id="slot">'+options(Object.keys(db.slots),db.active)+'</select> <input id="newslot" placeholder="Neuer Spielstand" style="max-width:170px"> <button id="create">Anlegen</button></section><section><h2>Spoilerschutz</h2><label>Aktuelles Kapitel <input id="chapter" type="number" min="1" value="'+data.chapter+'"></label><p><label><input id="spoilers" type="checkbox" '+(data.spoilers?"checked":"")+'> Spätere Kapitel ausblenden</label></p></section><section><h2>GTA-Town-Datenquelle</h2><p class="muted">Öffentliche GTA-Town-JSON-Datensätze: Fahrzeuge, Waffen, Missionen, Trophäen und Herausforderungen. Abruf ist experimentell und kann bei Browser-/CORS-Sperren fehlschlagen.</p><p class="muted">'+esc(townStatus)+'</p><button id="syncTownSettings" class="primary" '+(externalFetching?'disabled':'')+'>↻ Daten online synchronisieren</button><p><a href="https://gtatown.com/creators/data" target="_blank" rel="noopener">Data: GTA Town · Quelle & Lizenz</a></p></section><section><h2>GTA Atlas – freie Daten</h2><p class="muted">Missionen, Sammelobjekte, Trophäen, Immobilien und weitere Daten werden beim Start automatisch geladen. '+esc(atlasStatus)+'</p><button id="syncAtlas" class="primary" '+(atlasBusy?'disabled':'')+'>↻ GTA Atlas aktualisieren</button><p><a href="https://atlasgta.com/data/" target="_blank" rel="noopener">Data: GTA Atlas (CC BY-SA 4.0)</a></p></section><section><h2>GTA6Gang – offene JSON-Daten</h2><p class="muted">'+esc(gangStatus)+'</p><button id="syncGang" class="primary" '+(gangBusy?'disabled':'')+'>↻ GTA6Gang aktualisieren</button><p><a href="https://gta6gang.com/pages/gta6-open-data.html" target="_blank" rel="noopener">Data: GTA6Gang (CC BY 4.0)</a></p></section><section><h2>Spielstanddaten & Kosmetik</h2><p class="muted">'+esc(saveCatalogStatus)+'</p><p><a href="https://github.com/NotHGM/gta6-hash-database" target="_blank" rel="noopener">PS5 Save-Item-Datenbank · MIT-Lizenz</a></p><p class="muted">Das sind echte Gegenstandsnamen aus Spielstand-Tabellen, nicht automatisch ein Nachweis über Shops oder Erwerbsorte.</p></section><section><h2>Alle Quellen</h2><button id="syncEverything" class="primary" '+(atlasBusy||gangBusy||externalFetching?'disabled':'')+'>↻ Alle Datenquellen synchronisieren</button><p class="muted">GTA Town: direkter Browserabruf (CORS kann blockieren). GTA Atlas und GTA6Gang: offene JSON-Dateien über Netlify. Die PS5-Spielstanddaten sind bereits als lokale Datei eingebunden. VCML und vice-city.app werden ohne geeignete API-Freigabe bzw. Schlüssel nicht automatisiert importiert.</p><p><a href="https://vicecitymedialab.com/en/database/fits" target="_blank" rel="noopener">VCML Fits (Kleidung & Tattoos)</a> · <a href="https://vice-city.app/developers" target="_blank" rel="noopener">vice-city.app (API-Schlüssel erforderlich)</a></p></section><section><h2>Open GTA 6 Map</h2><p class="muted">'+esc(mapStatus)+'</p><p><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0</a>. Die Original-Lizenz deckt Spielscreenshots ausdrücklich nicht ab. Einzelne Community-Pins sind keine garantierte Vollständigkeitsliste.</p></section><section><h2>Vice-City.app API</h2><p class="muted">'+esc(viceStatus)+'</p><button id="syncVice" '+(viceBusy?'disabled':'')+'>↻ API-Daten jetzt abrufen</button><p class="muted">Dazu muss der geheime API-Schlüssel in Netlify als VICE_CITY_API_KEY eingerichtet werden. Eine kostenlose API kann pro Tag nur wenige Teilseiten liefern; unbekannte Kataloginhalte bleiben unbekannt. Keine fremden Bilder ohne Nutzungsrechte.</p><p><a target="_blank" rel="noopener" href="https://vice-city.app/developers">Vice-City.app API & Nutzungsbedingungen</a></p></section><section><h2>Datensicherung</h2><button id="export">JSON exportieren</button><label class="field">Backup importieren<input id="import" type="file" accept=".json,application/json"></label><button id="undo">Letzte Änderung rückgängig</button><p class="muted">Speicherung nur im Browser auf diesem Gerät. Neue Website-Adresse = anderer Speicher. Regelmäßig Backup exportieren.</p></section><section><p class="warn">Wichtig: Dieser Katalog ist noch nicht vollständig. Nicht jede Datenquelle zeigt einzelne Fundorte oder Erwerbsbedingungen. Keine PS5-Synchronisierung; Foto-Texterkennung experimentell.</p></section>';
 }
 $("root").innerHTML=html;document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{category=b.dataset.category;tab="items";render()});document.querySelectorAll("[data-catalog-category]").forEach(b=>b.onclick=()=>{resetBrowser(b.dataset.catalogCategory);tab="items";render()});document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;render()});
 if(tab==="items"||tab==="catalog"){
@@ -815,7 +880,8 @@ if(tab==="settings"){
 if($("syncTownSettings"))$("syncTownSettings").onclick=()=>loadExternal(true);
 if($("syncAtlas"))$("syncAtlas").onclick=()=>loadAtlas(true);
 if($("syncGang"))$("syncGang").onclick=()=>loadGang(true);
-if($("syncEverything"))$("syncEverything").onclick=()=>{loadAtlas(true);loadGang(true);loadExternal(true);};
+if($("syncVice"))$("syncVice").onclick=()=>loadVice(true);
+if($("syncEverything"))$("syncEverything").onclick=()=>{loadAtlas(true);loadGang(true);loadExternal(true);/* Vice API only on explicit click to preserve key quota. */};
 $("slot").onchange=e=>{db.active=e.target.value;save();render()};
 $("create").onclick=()=>{const name=$("newslot").value.trim();if(!name||Object.hasOwn(db.slots,name)||["__proto__","constructor","prototype"].includes(name))return alert("Anderen Namen wählen.");mutate(()=>{db.slots[name]={chapter:1,spoilers:true,items:structuredClone(seed),goals:categories};db.active=name})};
 $("chapter").onchange=e=>mutate(()=>data.chapter=Math.max(1,Number(e.target.value)||1));
@@ -879,6 +945,9 @@ fetch("/save-catalog.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);retu
 }).catch(e=>{saveCatalogStatus="Save-Katalog nicht geladen ("+String(e.message||e)+")";if(["home","items","settings"].includes(tab))render()});
 loadAtlas(false).catch(err=>{atlasStatus="Atlas-Fehler: "+String(err.message||err)});
 loadGang(false).catch(err=>{gangStatus="GTA6Gang-Fehler: "+String(err.message||err)});
+loadOpenMap(); // Attributed open JSON included in this branch; no external API key needed.
+// Vice-City.app is intentionally opt-in via settings, so a free API key does
+// not silently exhaust its five daily requests during ordinary page visits.
 loadExternal(false).catch(err=>{externalStatus="GTA Town: "+String(err.message||err)});
 render();document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCamera()});if("serviceWorker"in navigator&&location.protocol==="https:")window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 </script></body></html>
