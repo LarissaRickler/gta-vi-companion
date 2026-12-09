@@ -162,6 +162,7 @@ function migrateLegacyProgress(){
   for(const old of saveSlot.items){
    if(!old||!old.cat||!old.name)continue;
    let match=old.sourceId&&bySource.get(String(old.sourceId));
+   if(match&&match.cat!==old.cat)match=null;
    if(!match){
     const choices=byName.get(catalogKey(old))||[];
     // Multiple imported sources for the exact same name/category are aliases
@@ -1013,6 +1014,17 @@ $("import").onchange=async e=>{try{const imported=JSON.parse(await e.target.file
 $("undo").onclick=undo;
 }
 }
+function syncScreenshotProgress(entry){
+ const layer=slot().progress||{};
+ const key=String(entry.id);
+ const row=layer[key];
+ if(!row)return;
+ const p={...progressOf({...row,cat:entry.cat}),discovered:true};
+ if(entry.cat!=="Fahrzeuge")p.completed=true;
+ row.progress=p;
+ row.status=entry.cat==="Fahrzeuge"?(p.owned?"Besessen":"Entdeckt"):"Erledigt";
+ if(!row.discoveredAt)row.discoveredAt=new Date().toISOString();
+}
 function migrateNewScreenshotDiscoveries(){
  const active=slot();
  if(active.sharedPhotoDiscoveriesV26)return 0;
@@ -1030,6 +1042,7 @@ function migrateNewScreenshotDiscoveries(){
    active.items.push({id:"shared-photo-"+entry.id,sourceId:entry.id,name:entry.name,cat:entry.cat,cls:entry.cls||"",person:"Beide",risk:"Unbekannt",status:"Entdeckt",chapter:0,notes:[entry.location?"Fundort: "+entry.location:"",entry.notes||""].filter(Boolean).join(" · "),source:"Eigene Screenshots im Chat",photoEvidence:"Vom Nutzer in Chat-Screenshots gezeigt"});
    count++;
   }
+  syncScreenshotProgress(entry);
  }
  active.sharedPhotoDiscoveriesV26=true;
  try{localStorage.setItem("gta-vi-companion-v06",JSON.stringify(db))}catch(e){catalogError="Speichern der Screenshot-Funde fehlgeschlagen: Gerätespeicher prüfen."}
@@ -1052,12 +1065,13 @@ function migrateSharedScreenshotDiscoveries(){
    active.items.push({id:"shared-photo-"+entry.id,sourceId:entry.id,name:entry.name,cat:entry.cat,cls:entry.cls||"",person:entry.character||"Beide",risk:entry.risk||"Unbekannt",status:"Entdeckt",chapter:0,notes:[entry.location?"Fundort: "+entry.location:"",entry.notes||""].filter(Boolean).join(" · "),source:"Eigene Screenshots im Chat",photoEvidence:"Vom Nutzer in Chat-Screenshots gezeigt"});
    count++;
   }
+  syncScreenshotProgress(entry);
  }
  active.sharedPhotoDiscoveriesV19=true;
  try{localStorage.setItem("gta-vi-companion-v06",JSON.stringify(db))}catch(e){catalogError="Speichern der Screenshot-Funde fehlgeschlagen: Gerätespeicher prüfen."}
  return count;
 }
-fetch("/catalog.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>{if(!Array.isArray(x.items))throw Error("Ungültiges Format");catalog=x.items;catalogError="";const newlyDiscovered=migrateSharedScreenshotDiscoveries()+migrateNewScreenshotDiscoveries();if(newlyDiscovered)notice=newlyDiscovered+" Funde aus deinen Chat-Screenshots als Entdeckt markiert; bestehende Status beibehalten.";if(tab==="catalog"||tab==="home"||tab==="items"||tab==="warn")render()}).catch(()=>{catalogError="Online-Aktualisierung nicht erreichbar – integrierter Katalog mit "+EMBEDDED_CATALOG.length+" Einträgen bleibt verfügbar.";if(tab==="catalog"||tab==="home")render()});
+fetch("/catalog.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(x=>{if(!Array.isArray(x.items))throw Error("Ungültiges Format");catalog=x.items;catalogError="";migrateLegacyProgress();const newlyDiscovered=migrateSharedScreenshotDiscoveries()+migrateNewScreenshotDiscoveries();if(newlyDiscovered)notice=newlyDiscovered+" Funde aus deinen Chat-Screenshots als Entdeckt markiert; bestehende Status beibehalten.";if(tab==="catalog"||tab==="home"||tab==="items"||tab==="warn")render()}).catch(()=>{catalogError="Online-Aktualisierung nicht erreichbar – integrierter Katalog mit "+EMBEDDED_CATALOG.length+" Einträgen bleibt verfügbar.";if(tab==="catalog"||tab==="home")render()});
 const bundledDiscoveries=migrateSharedScreenshotDiscoveries();if(bundledDiscoveries)notice=bundledDiscoveries+" aus deinen Fotos erkannte Einträge als entdeckt markiert.";
 fetch("/save-catalog.json").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(payload=>{
  if(!Array.isArray(payload.items))throw Error("Ungültiges Save-Katalogformat");
