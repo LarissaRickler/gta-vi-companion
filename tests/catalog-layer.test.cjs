@@ -79,8 +79,16 @@ assert.notEqual(scope.catalogKey(pins[0]),scope.catalogKey(pins[1]));
 scope.setProgressFlag(separate[0],"completed",true);
 const after=scope.allCollectionItems().filter(x=>x.cat==="Sammelobjekte"&&x.name==="Cocaine Flamingo");
 assert.equal(after.filter(x=>scope.progressOf(x).completed).length,1,"Only one pin should be checked");
+// The same model in the regular vehicle catalog and in Standouts has different identities.
+const standardBanshee={name:"Bravado Banshee",cat:"Fahrzeuge",vehicle_collection:"Standardfahrzeuge"};
+const standoutBanshee={name:"Bravado Banshee",cat:"Fahrzeuge",vehicle_collection:"Standouts"};
+assert.notEqual(scope.catalogKey(standardBanshee),scope.catalogKey(standoutBanshee),
+ "Base vehicle must not merge with a collectible standout variant");
 const mapSnapshot=JSON.parse(fs.readFileSync("open-map-catalog.json","utf8"));
 assert.ok(mapSnapshot.items.length>=2000,"Map snapshot must have real catalog rows");
+const verifiedSets=mapSnapshot.items.filter(x=>x.cat==="Fahrzeuge"&&x.group_verified===true);
+assert.equal(verifiedSets.length,151,"Imported Set: metadata must match reviewed community rows");
+assert.equal(new Set(verifiedSets.map(x=>x.standout_group)).size,25,"All 25 explicit group labels retained");
 assert.ok(mapSnapshot.items.filter(x=>x.cat==="Fahrzeuge").every(x=>x.map_id.startsWith("standout-vehicle-")),
  "Generic vehicle spawns cannot be described as unique standout vehicles");
 
