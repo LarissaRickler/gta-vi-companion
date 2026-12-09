@@ -605,7 +605,7 @@ function rankedNameSearch(items,query,limit=10000){
 function matchCatalogText(ocr){
  const lines=String(ocr||"").split(/\n+/).map(foldName).filter(x=>x.length>3);
  const full=foldName(ocr);
- const all=[...catalog,...externalCatalog];
+ const all=[...catalog,...saveCatalog,...externalCatalog];
  return all.map(item=>{
   const name=foldName(item.name);if(name.length<5)return null;
   let score=0;
@@ -707,8 +707,8 @@ showScanMatches();
 $("scanForm").onsubmit=e=>{
  e.preventDefault();const name=$("scanName").value.trim(),cat=$("scanCat").value,status=$("scanStatus").value,notes=$("scanNotes").value.trim();
  const selectedId=$("scanResults").dataset.selected;
- const matched=[...catalog,...externalCatalog].find(x=>x.id===selectedId&&foldName(x.name)===foldName(name));
- const exact=matched||[...catalog,...externalCatalog].find(x=>foldName(x.name)===foldName(name)&&x.cat===cat);
+ const matched=[...catalog,...saveCatalog,...externalCatalog].find(x=>x.id===selectedId&&foldName(x.name)===foldName(name));
+ const exact=matched||[...catalog,...saveCatalog,...externalCatalog].find(x=>foldName(x.name)===foldName(name)&&x.cat===cat);
  mutate(()=>{
   if(exact){getOrCreateCatalogEntry(exact,status,cameraPhoto);const row=slot().items.find(x=>x.sourceId===exact.id);if(row&&notes)row.notes=[row.notes,notes].filter(Boolean).join(" · ")}
   else{const old=slot().items.find(x=>foldName(x.name)===foldName(name)&&x.cat===cat);if(old){old.status=status;if(cameraPhoto&&!old.photo)old.photo=cameraPhoto;if(notes)old.notes=[old.notes,notes].filter(Boolean).join(" · ")}else slot().items.push({id:"photo-"+Date.now(),name,cat,status,person:"Beide",risk:"Unbekannt",chapter:0,notes,source:"Eigene Erfassung, Katalogzuordnung unbestätigt",photo:cameraPhoto})}
