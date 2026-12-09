@@ -811,17 +811,35 @@ function matchCatalogText(ocr){
   return score>=.69?{...item,confidence:Math.round(score*100)}:null
  }).filter(Boolean).sort((a,b)=>b.confidence-a.confidence).filter((x,i,arr)=>arr.findIndex(y=>foldName(y.name)===foldName(x.name))===i).slice(0,8);
 }
+function scanChoices(cat){
+ const type=categoryProgressType(cat);
+ return type==="vehicle"?["Entdeckt","Besessen"]:type==="task"?["Abgeschlossen"]:
+  type==="found"?["Gefunden"]:type==="discovered"?["Entdeckt"]:["Gesammelt"];
+}
+function updateScanChoices(cat){
+ const element=$("scanStatus");if(!element)return;
+ element.innerHTML=options(scanChoices(cat),scanChoices(cat)[0]);
+}
 function getOrCreateCatalogEntry(item,status,image){
- const rows=slot().items;let found=rows.find(x=>x.sourceId===item.id)||rows.find(x=>foldName(x.name)===foldName(item.name)&&x.cat===item.cat);
- if(found){if(found.status==="Offen"||found.status==="Entdeckt"||found.status==="Verpasst"||found.status==="Verkauft")found.status=status;found.sourceId=item.id;found.lastSeenAt=new Date().toISOString();if(image&&!found.photo)found.photo=image;return}
- rows.push({id:"catalog-"+item.id,sourceId:item.id,name:item.name,cat:item.cat,cls:item.cls||"",person:item.character||"Beide",status,risk:item.risk||"Unbekannt",notes:[item.location?"Fundort: "+item.location:"",item.notes||"","Durch Nutzer bestätigt; Foto-Beleg, Besitz nur bei Auswahl 'Besessen'."].filter(Boolean).join(" · "),source:item.source_kind==="user_screenshot"?"Eigener Ingame-Screenshot":item.url||"Katalog",chapter:0,score:"",photo:image||"",lastSeenAt:new Date().toISOString()})
+ // Katalog-ID is never changed by a camera capture; only the save layer is updated.
+ const found=getProgressRow({...item,fromCatalog:true,catalog_id:item.id});
+ const p={...progressOf({...found,cat:item.cat})},type=categoryProgressType(item.cat);
+ if(type==="vehicle"){p.discovered=true;if(status==="Besessen"){p.owned=true;p.sold=false;p.lost=false}}
+ else if(type==="discovered")p.discovered=true;
+ else p.completed=true;
+ found.progress=p;
+ found.status=type==="vehicle"?(p.owned?"Besessen":"Entdeckt"):p.completed?"Erledigt":"Entdeckt";
+ found.lastSeenAt=new Date().toISOString();
+ if(!found.discoveredAt)found.discoveredAt=found.lastSeenAt;
+ if(image)found.photo=image;
+ return found;
 }
 function showScanMatches(){
  const out=$("scanResults");if(!out)return;
  const items=scanMatches;
  out.innerHTML='<p class="muted">'+(scanBusy?"Texterkennung läuft …":scanError?esc(scanError):items.length?"Vorschläge aus dem Katalog – bitte Namen vor dem Übernehmen prüfen.":"Noch keine zuverlässigen Treffer. Du kannst unten manuell suchen.")+'</p>'+
  items.map((item,i)=>'<article><div class="row"><div><b>'+esc(item.name)+'</b><br><small>'+esc(item.cat)+(item.confidence?" · Ähnlichkeit "+item.confidence+" %":"")+'</small></div><button class="primary" data-scanmatch="'+i+'">Auswählen</button></div></article>').join("");
- out.querySelectorAll("[data-scanmatch]").forEach(b=>b.onclick=()=>{const item=items[Number(b.dataset.scanmatch)];if(!item)return;$("scanName").value=item.name;$("scanCat").value=item.cat;cameraMode=item.cat;$("scanStatus").value="Entdeckt";$("scanNotes").value=[item.location?"Fundort: "+item.location:"","Katalog-ID: "+item.id].filter(Boolean).join(" · ");out.dataset.selected=item.id;});
+ out.querySelectorAll("[data-scanmatch]").forEach(b=>b.onclick=()=>{const item=items[Number(b.dataset.scanmatch)];if(!item)return;$("scanName").value=item.name;$("scanCat").value=item.cat;cameraMode=item.cat;updateScanChoices(item.cat);$("scanNotes").value=[item.location?"Fundort: "+item.location:"","Katalog-ID: "+item.id].filter(Boolean).join(" · ");out.dataset.selected=item.id;});
 }
 function scanManualSearch(s){
  const value=foldName(s);if(value.length<3){scanMatches=[];showScanMatches();return}
@@ -862,7 +880,7 @@ if(tab==="catalog")html+='<section><p class="muted">Externe Datenquelle (experim
 }else if(tab==="warn"){
 html+='<section><h2>⚠ Verlustwarnungen</h2><p class="muted">Bekannte Risiken und unbestätigte Wiederbeschaffbarkeit. Ein fehlender Warnhinweis ist keine Verkaufsgarantie.</p><input id="q" style="width:100%" placeholder="Nach Gegenstand suchen …" value="'+esc(q)+'"><div class="row"><select id="category"><option value="">Alle Kategorien</option>'+options(categories,category)+'</select><select id="filter"><option value="">Alle Zustände</option>'+options(statuses,statusFilter)+'</select><select id="person"><option value="">Alle Charaktere</option>'+options(["Jason","Lucia","Beide","Unklar"],personFilter)+'</select></div></section><div id="results"></div><button id="collectionMore" style="width:100%;display:none">Weitere anzeigen</button>';
 }else if(tab==="scan"){
-html+='<section><h2>📷 Fund fotografieren</h2><p class="muted">Foto aufnehmen oder hochladen, danach Name mit Texterkennung abgleichen. Du bestätigst jeden Treffer; es wird niemals automatisch Besitz behauptet.</p><video id="cameraVideo" autoplay playsinline muted style="display:none;width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#100b18"></video><img id="cameraPreview" alt="Aufgenommenes Foto" style="'+(cameraPhoto?"":"display:none;")+'width:100%;max-height:350px;object-fit:contain;border-radius:12px" '+(cameraPhoto?'src="'+esc(cameraPhoto)+'"':"")+'><div class="row"><button id="openCamera" class="primary">Kamera starten</button><button id="takePhoto" disabled>Foto aufnehmen</button><button id="stopCamera">Kamera stoppen</button></div><label class="field">Foto auswählen<input id="pickPhoto" type="file" accept="image/*" capture="environment"></label><p id="cameraInfo" class="muted">Kameraberechtigung bei Bedarf erlauben.</p><button id="recognize" class="primary" '+(!cameraPhoto?'disabled':'')+'>🔎 Text aus Foto erkennen</button><p class="muted">Die Erkennung lädt bei der ersten Verwendung eine externe OCR-Bibliothek. Das Foto wird in deinem Browser ausgewertet; die Bibliothek benötigt beim ersten Start Internet.</p></section><section><h2>Erkannte Katalogtreffer</h2><div id="scanResults"></div><label class="field">Oder Katalog manuell durchsuchen<input id="scanSearch" placeholder="z. B. Vanessa, Donnie, Rancher"></label></section><section><h2>Fund bestätigen</h2><form id="scanForm"><label class="field">Name<input id="scanName" placeholder="Name aus dem Spiel oder Treffer" required></label><label class="field">Kategorie<select id="scanCat">'+options(categories,cameraMode)+'</select></label><label class="field">Was ist sicher belegt?<select id="scanStatus">'+options(["Entdeckt","Besessen","Erledigt"],"Entdeckt")+'</select></label><p class="muted">Entdeckt = gesehen/freigeschaltet. Besessen = selbst übernommen/registriert. Erledigt = Aufgabe abgeschlossen.</p><label class="field">Notiz<textarea id="scanNotes" placeholder="Fundort, Fortschritt, besondere Variante"></textarea></label><button class="primary" type="submit">Fund im Spielstand aktualisieren</button></form></section>';
+html+='<section><h2>📷 Fund fotografieren</h2><p class="muted">Foto aufnehmen oder hochladen, danach Name mit Texterkennung abgleichen. Du bestätigst jeden Treffer; es wird niemals automatisch Besitz behauptet.</p><video id="cameraVideo" autoplay playsinline muted style="display:none;width:100%;max-height:340px;object-fit:contain;border-radius:12px;background:#100b18"></video><img id="cameraPreview" alt="Aufgenommenes Foto" style="'+(cameraPhoto?"":"display:none;")+'width:100%;max-height:350px;object-fit:contain;border-radius:12px" '+(cameraPhoto?'src="'+esc(cameraPhoto)+'"':"")+'><div class="row"><button id="openCamera" class="primary">Kamera starten</button><button id="takePhoto" disabled>Foto aufnehmen</button><button id="stopCamera">Kamera stoppen</button></div><label class="field">Foto auswählen<input id="pickPhoto" type="file" accept="image/*" capture="environment"></label><p id="cameraInfo" class="muted">Kameraberechtigung bei Bedarf erlauben.</p><button id="recognize" class="primary" '+(!cameraPhoto?'disabled':'')+'>🔎 Text aus Foto erkennen</button><p class="muted">Die Erkennung lädt bei der ersten Verwendung eine externe OCR-Bibliothek. Das Foto wird in deinem Browser ausgewertet; die Bibliothek benötigt beim ersten Start Internet.</p></section><section><h2>Erkannte Katalogtreffer</h2><div id="scanResults"></div><label class="field">Oder Katalog manuell durchsuchen<input id="scanSearch" placeholder="z. B. Vanessa, Donnie, Rancher"></label></section><section><h2>Fund bestätigen</h2><form id="scanForm"><label class="field">Name<input id="scanName" placeholder="Name aus dem Spiel oder Treffer" required></label><label class="field">Kategorie<select id="scanCat">'+options(populatedCategories(),cameraMode)+'</select></label><label class="field">Was ist sicher belegt?<select id="scanStatus">'+options(scanChoices(cameraMode),scanChoices(cameraMode)[0])+'</select></label><p class="muted">Nur der zur Kategorie passende Fortschritt wird gespeichert. Ein Beweisfoto und ein gefundener Name bedeuten nicht automatisch Besitz.</p><label class="field">Notiz<textarea id="scanNotes" placeholder="Fundort, Fortschritt, besondere Variante"></textarea></label><button class="primary" type="submit">Fund im Spielstand aktualisieren</button></form></section>';
 }else if(tab==="story"){
 const open=data.items.filter(i=>safe(i)&&i.chapter&&i.chapter<=data.chapter&&!completed(i)&&i.risk!=="Wiederbeschaffbar");
 html+='<section><h2>Vor der nächsten Mission prüfen</h2><p>Kapitel '+data.chapter+' · '+open.length+' offene oder ungeklärte Einträge</p><p class="muted">Warnungen beruhen auf erfassten Einträgen. Fehlende Einträge und unbekannte Fristen werden nicht erkannt.</p><button class="primary" id="advance">Nächstes Kapitel</button></section>'+open.map(itemHtml).join("");
@@ -899,16 +917,17 @@ take.onclick=()=>{if(!cameraStream||!video.videoWidth){info.textContent="Noch ke
 $("pickPhoto").onchange=async e=>{try{cameraPhoto=await fromFile(e.target.files[0]);preview.src=cameraPhoto;preview.style.display="block";$("recognize").disabled=false;info.textContent="Foto geladen."}catch(err){info.textContent=err.message}};
 $("recognize").onclick=()=>detectInPhoto();
 $("scanSearch").oninput=e=>scanManualSearch(e.target.value);
-$("scanCat").onchange=e=>{cameraMode=e.target.value};
+$("scanCat").onchange=e=>{cameraMode=e.target.value;updateScanChoices(cameraMode)};
 showScanMatches();
 $("scanForm").onsubmit=e=>{
  e.preventDefault();const name=$("scanName").value.trim(),cat=$("scanCat").value,status=$("scanStatus").value,notes=$("scanNotes").value.trim();
  const selectedId=$("scanResults").dataset.selected;
- const matched=[...catalog,...saveCatalog,...externalCatalog].find(x=>x.id===selectedId&&foldName(x.name)===foldName(name));
+ const matched=[...catalog,...saveCatalog,...externalCatalog].find(x=>x.id===selectedId&&x.cat===cat&&foldName(x.name)===foldName(name));
  const exact=matched||[...catalog,...saveCatalog,...externalCatalog].find(x=>foldName(x.name)===foldName(name)&&x.cat===cat);
+ if(!exact||exact.cat!==cat){alert("Bitte zuerst einen eindeutigen Treffer aus dem Katalog auswählen. Es wird kein unverbundener neuer Eintrag erstellt.");return}
  mutate(()=>{
-  if(exact){getOrCreateCatalogEntry(exact,status,cameraPhoto);const row=slot().items.find(x=>x.sourceId===exact.id);if(row&&notes)row.notes=[row.notes,notes].filter(Boolean).join(" · ")}
-  else{const old=slot().items.find(x=>foldName(x.name)===foldName(name)&&x.cat===cat);if(old){old.status=status;if(cameraPhoto&&!old.photo)old.photo=cameraPhoto;if(notes)old.notes=[old.notes,notes].filter(Boolean).join(" · ")}else slot().items.push({id:"photo-"+Date.now(),name,cat,status,person:"Beide",risk:"Unbekannt",chapter:0,notes,source:"Eigene Erfassung, Katalogzuordnung unbestätigt",photo:cameraPhoto})}
+  const row=getOrCreateCatalogEntry(exact,status,cameraPhoto);
+  if(notes)row.userNotes=[row.userNotes,notes].filter(Boolean).join(" · ");
  });
  stopCamera();cameraPhoto="";scanText="";scanMatches=[];category=cat;tab="items";notice="Fund aktualisiert – Verlust- und Wiederbeschaffbarkeit weiterhin separat prüfen.";render();
 };
