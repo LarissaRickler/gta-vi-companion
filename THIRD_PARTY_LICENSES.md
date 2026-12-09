@@ -13,6 +13,9 @@ Stand: 7. Dezember 2026. Inoffizielles Fanprojekt.
 
 Alle Einträge enthalten den Kenntnisstand und sind **keine Garantie**, dass ein Objekt im aktuellen Spielstand verfügbar, kaufbar oder erneut erhältlich ist.
 
+- **Open GTA 6 Map:** [fbritoferreira/gta6](https://github.com/fbritoferreira/gta6), Original-Daten und Karteneinträge unter **CC BY 4.0**. Der bearbeitete Auszug `open-map-catalog.json` enthält Namen, Community-Fundorte, Kategorisierungen und Positionskoordinaten, aber **keine Original-Spielbilder**. Attribution: „Map data from Open GTA 6 Map (fbritoferreira), CC BY 4.0“. Lizenz: https://creativecommons.org/licenses/by/4.0/ . Änderungen: Filterung auf Sammelobjekte, Aktivitäten und Standout-Markierungen; Umwandlung der Felder in GTA-Companion-Katalogschema, Weglassen der Screenshot-Pfade. Die Lizenz des Originalprojekts schließt Rockstar-/Take-Two-Bildmaterial ausdrücklich aus.
+- **Vice-City.app:** [API-Dokumentation](https://vice-city.app/developers), noch nicht automatisch ausgenutzt. `netlify/functions/vice.js` stellt nur mit eigenem serverseitigem `VICE_CITY_API_KEY` die freigegebenen Metadaten über einen begrenzten API-Proxy bereit. Bilder sind laut Entwicklerdokumentation mit `include=images` prinzipiell verlinkt; ihre **eigenen Nutzungsrechte sind nicht automatisch geklärt**. Deshalb kein automatischer Foto-Import, keine Schlüssel im Git und kein Demo-Katalog als vollständig.
+
 ## MIT-Lizenzhinweis (NotHGM)
 
 Copyright (c) 2026 NotHGM
