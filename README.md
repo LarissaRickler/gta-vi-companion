@@ -2,6 +2,8 @@
 
 > **Verbindliche Produkt- und Designentscheidungen:** [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md). **Vollständige chat-übergreifende Projektübergabe:** [docs/GTA_PROJECT_HANDOFF.md](docs/GTA_PROJECT_HANDOFF.md). Vor UX-, Datenmodell- oder Fortschrittsänderungen lesen. Ältere Beschreibungen weiter unten dokumentieren teilweise nur den historischen Implementierungsstand.
 
+> **Entwicklungsstand 09.12.2026:** [Umsetzungsbericht, Tests und offene Punkte](docs/IMPLEMENTATION_2026-12-09.md). Änderungen an Katalog, Spielständen, Untergruppen und Quellen sind zunächst im Branch `develop/collection-and-camera`, **noch nicht automatisch in Produktion**. Keine API-Schlüssel im Repo hinterlegen.
+
 Spoilerarmer, mobil nutzbarer Fortschrittstracker für GTA VI.
 
 ## Hosting
