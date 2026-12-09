@@ -25,7 +25,7 @@ exports.handler=async(event)=>{
     description:String(x.description||"").slice(0,2000),map_id:x.id,map_x:x.x,map_y:x.y,missable:null,reacquirable:null};
    if(cat==="Fahrzeuge"){
     item.vehicle_collection="Standouts";item.standout_group="Nicht zugeordnet";item.group_verified=false;
-    const match=String(x.description||"").match(/(?:^|[\\s;])Set:\\s*([^;.,]+)\\s*(?:;|\\.|,|$)/i);
+    const match=String(x.description||"").match(/(?:^|[\s;])Set:\s*([^;.,]+)\s*(?:;|\.|,|$)/i);
     if(match&&match[1].trim().length<=60){item.standout_group=match[1].trim();item.group_verified=true;item.group_source="Open GTA 6 Map, explicit Set field in source description";item.group_confidence="community"}
    }
    items.push(item);
