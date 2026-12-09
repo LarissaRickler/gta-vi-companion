@@ -248,7 +248,7 @@ function allCollectionItems(){
 }
 function verifiedMissable(i){
  const sources=Array.isArray(i.source_links)?i.source_links:Array.isArray(i.loss_sources)?i.loss_sources:[];
- return i.missable===true&&(i.missable_verified===true||i.verified_in_game===true)&&(sources.length>0||/^https:\/\//.test(i.source_url||""));
+ return i.missable===true&&i.missable_verified===true&&(sources.length>0||/^https:\/\//.test(i.source_url||""));
 }
 function recoveryInfo(i){
  const verified=i.loss_verified===true&&Array.isArray(i.loss_sources)&&i.loss_sources.some(u=>typeof u==="string"&&/^https:\/\//.test(u));
