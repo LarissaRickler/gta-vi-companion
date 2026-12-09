@@ -20,7 +20,7 @@ exports.handler=async(event)=>{
    let cat=x.kind==="vehicle"&&/^standout-vehicle-/.test(x.id)&&/standout/i.test(x.type||"")?"Fahrzeuge":collect.has(x.kind)?"Sammelobjekte":activity.has(x.kind)?"Aktivitäten":null;
    if(!cat||seen.has(x.id))continue;seen.add(x.id);
    const item={id:"openmap-"+x.id,name:x.name.slice(0,200),cat,cls:String(x.type||"").slice(0,100),source_kind:"open_gta_map",
-    source_url:"https://github.com/fbritoferreira/gta6",license:"CC BY 4.0 (original map data only)",
+    source_url:"https://fbritoferreira.github.io/gta6/l/"+encodeURIComponent(x.id)+"/",data_source_url:"https://github.com/fbritoferreira/gta6",license:"CC BY 4.0 (original map data only)",
     verification_status:String(x.confidence||"community"),location:[x.area,x.region].filter(Boolean).join(" · ").slice(0,200),
     description:String(x.description||"").slice(0,2000),map_id:x.id,map_x:x.x,map_y:x.y,missable:null,reacquirable:null};
    if(cat==="Fahrzeuge"){item.vehicle_collection="Standouts";item.standout_group="Nicht zugeordnet";item.group_verified=false}
