@@ -113,7 +113,7 @@ function catalogKey(item){
   const brand=candidates.find(x=>x&&name.startsWith(x+" "));
   if(brand)name=name.slice(brand.length+1);
  }
- return name+"::"+item.cat;
+ return name+"::"+item.cat+(item.cat==="Fahrzeuge"?(item.vehicle_collection==="Standouts"?"::standout":item.vehicle_collection==="Standardfahrzeuge"?"::base":""):"");
 }
 function progressMap(){const data=slot();if(!data.progress||typeof data.progress!=="object")data.progress={};return data.progress}
 function catalogId(item){return item.catalog_id||item.sourceId||item.id}
@@ -122,7 +122,8 @@ function unlinkedLegacy(){
  const known=[...catalog,...saveCatalog,...externalCatalog].filter(x=>x.name&&x.cat);
  const ids=new Set(known.map(x=>String(x.id)));
  const names=new Set(known.map(catalogKey));
- return (slot().items||[]).filter(x=>x&&x.id&&x.name&&x.cat&&!x.confirmed_link&&
+ const alreadyMigrated=new Set(Object.values(slot().progress||{}).map(x=>x?.legacy_id).filter(Boolean));
+ return (slot().items||[]).filter(x=>x&&x.id&&x.name&&x.cat&&!x.confirmed_link&&!alreadyMigrated.has(x.id)&&
   !(x.sourceId&&ids.has(String(x.sourceId)))&&!names.has(catalogKey(x)));
 }
 function linkLegacyByChoice(legacyId){
@@ -170,7 +171,9 @@ function migrateLegacyProgress(){
    let match=old.sourceId&&bySource.get(String(old.sourceId));
    if(match&&match.cat!==old.cat)match=null;
    if(!match){
-    const choices=byName.get(catalogKey(old))||[];
+    let choices=byName.get(catalogKey(old))||[];
+    if(!choices.length&&old.cat==="Fahrzeuge"&&!old.vehicle_collection)
+      choices=all.filter(x=>catalogKey({...x,vehicle_collection:null})===catalogKey(old));
     // Multiple imported sources for the exact same name/category are aliases
     // of one catalog identity. Different normalized names are not guessed.
     if(choices.length===1)match=choices[0];
@@ -236,7 +239,12 @@ function allCollectionItems(){
  // Legacy data is read, not erased. Personal fields never overwrite reference media.
  for(const mine of slot().items||[]){
   if(!mine||!mine.name||!mine.cat||!safe(mine)||!collectionVisible(mine))continue;
-  const k=key(mine),old=unique.get(k)||byIds.get(String(mine.sourceId||""));
+  const k=key(mine);
+  let old=byIds.get(String(mine.sourceId||""))||unique.get(k);
+  if(!old&&mine.cat==="Fahrzeuge"&&!mine.vehicle_collection){
+    const choices=[...unique.values()].filter(x=>catalogKey({...x,vehicle_collection:null})===k);
+    if(choices.length===1)old=choices[0];
+  }
   if(old){
    old.status=mine.status||old.status;old.progress=mine.progress||old.progress;
    old.photo=mine.photo||old.photo;old.userNotes=mine.userNotes||mine.notes||old.userNotes;
