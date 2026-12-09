@@ -262,7 +262,7 @@ function allCollectionItems(){
 }
 function verifiedMissable(i){
  const sources=Array.isArray(i.source_links)?i.source_links:Array.isArray(i.loss_sources)?i.loss_sources:[];
- return i.missable===true&&i.missable_verified===true&&(sources.length>0||/^https:\/\//.test(i.source_url||""));
+ return i.missable===true&&i.missable_verified===true&&sources.some(u=>typeof u==="string"&&/^https:\/\//.test(u));
 }
 function recoveryInfo(i){
  const verified=i.loss_verified===true&&Array.isArray(i.loss_sources)&&i.loss_sources.some(u=>typeof u==="string"&&/^https:\/\//.test(u));
@@ -271,8 +271,8 @@ function recoveryInfo(i){
   color:["mission_missable","story_reward"].includes(i.loss_category)?"warn":"",
   confidence:i.loss_confidence||"quellenbasiert",sources:i.loss_sources,verified:true
  };
- if(i.reacquirable===true&&i.reacquirable_verified===true)return {title:"Wiederbeschaffbar (belegt)",description:"Dieser Gegenstand hat eine belegte Wiederbeschaffungsmöglichkeit.",color:"ok",confidence:"individuell geprüft",sources:i.source_links||[],verified:true};
- if(i.reacquirable===false&&i.reacquirable_verified===true)return {title:"Nicht wiederbeschaffbar (belegt)",description:"Die konkrete Variante kann nach Verlust nicht wiederbeschafft werden.",color:"warn",confidence:"individuell geprüft",sources:i.source_links||[],verified:true};
+ if(i.reacquirable===true&&i.reacquirable_verified===true&&Array.isArray(i.source_links)&&i.source_links.some(u=>/^https:\/\//.test(u)))return {title:"Wiederbeschaffbar (belegt)",description:"Dieser Gegenstand hat eine belegte Wiederbeschaffungsmöglichkeit.",color:"ok",confidence:"individuell geprüft",sources:i.source_links||[],verified:true};
+ if(i.reacquirable===false&&i.reacquirable_verified===true&&Array.isArray(i.source_links)&&i.source_links.some(u=>/^https:\/\//.test(u)))return {title:"Nicht wiederbeschaffbar (belegt)",description:"Die konkrete Variante kann nach Verlust nicht wiederbeschafft werden.",color:"warn",confidence:"individuell geprüft",sources:i.source_links||[],verified:true};
  if(verifiedMissable(i))return {title:"Verpassbar (belegt)",description:"Für diesen Inhalt wurde ein belegtes Verpassbarkeitsrisiko erfasst.",color:"warn",confidence:"individuell geprüft",sources:i.source_links||[],verified:true};
  return {title:"Unbekannt",description:"Für diesen konkreten Gegenstand ist die Wiederbeschaffbarkeit nicht ausreichend bestätigt. Allgemeine Tipps sind keine Garantie für dieses Exemplar.",color:"",confidence:"nicht individuell geprüft",sources:[],verified:false};
 }
@@ -909,12 +909,12 @@ function showScanMatches(){
  const out=$("scanResults");if(!out)return;
  const items=scanMatches;
  out.innerHTML='<p class="muted">'+(scanBusy?"Texterkennung läuft …":scanError?esc(scanError):items.length?"Vorschläge aus dem Katalog – bitte Namen vor dem Übernehmen prüfen.":"Noch keine zuverlässigen Treffer. Du kannst unten manuell suchen.")+'</p>'+
- items.map((item,i)=>'<article><div class="row"><div><b>'+esc(item.name)+'</b><br><small>'+esc(item.cat)+(item.confidence?" · Ähnlichkeit "+item.confidence+" %":"")+'</small></div><button class="primary" data-scanmatch="'+i+'">Auswählen</button></div></article>').join("");
+ items.map((item,i)=>'<article><div class="row"><div><b>'+esc(item.name)+'</b><br><small>'+esc(item.cat)+(item.location?" · "+esc(item.location):"")+(item.confidence?" · Ähnlichkeit "+item.confidence+" %":"")+'</small></div><button class="primary" data-scanmatch="'+i+'">Auswählen</button></div></article>').join("");
  out.querySelectorAll("[data-scanmatch]").forEach(b=>b.onclick=()=>{const item=items[Number(b.dataset.scanmatch)];if(!item)return;$("scanName").value=item.name;$("scanCat").value=item.cat;cameraMode=item.cat;updateScanChoices(item.cat);$("scanNotes").value=[item.location?"Fundort: "+item.location:"","Katalog-ID: "+item.id].filter(Boolean).join(" · ");out.dataset.selected=item.id;});
 }
 function scanManualSearch(s){
  const value=foldName(s);if(value.length<3){scanMatches=[];showScanMatches();return}
- scanMatches=rankedNameSearch([...catalog,...saveCatalog,...externalCatalog],value,45).filter((x,i,arr)=>arr.findIndex(y=>foldName(y.name)===foldName(x.name)&&y.cat===x.cat)===i).slice(0,8).map(x=>({...x,confidence:Math.round(searchScore(value,x.name)*100)}));showScanMatches()
+ scanMatches=rankedNameSearch([...catalog,...saveCatalog,...externalCatalog],value,45).filter((x,i,arr)=>arr.findIndex(y=>x.source_kind==="open_gta_map"&&["Sammelobjekte","Aktivitäten"].includes(x.cat)?y.id===x.id:foldName(y.name)===foldName(x.name)&&y.cat===x.cat)===i).slice(0,8).map(x=>({...x,confidence:Math.round(searchScore(value,x.name)*100)}));showScanMatches()
 }
 async function loadOcrLibrary(){
  if(window.Tesseract)return window.Tesseract;
@@ -995,8 +995,9 @@ $("scanForm").onsubmit=e=>{
  e.preventDefault();const name=$("scanName").value.trim(),cat=$("scanCat").value,status=$("scanStatus").value,notes=$("scanNotes").value.trim();
  const selectedId=$("scanResults").dataset.selected;
  const matched=[...catalog,...saveCatalog,...externalCatalog].find(x=>x.id===selectedId&&x.cat===cat&&foldName(x.name)===foldName(name));
- const exact=matched||[...catalog,...saveCatalog,...externalCatalog].find(x=>foldName(x.name)===foldName(name)&&x.cat===cat);
- if(!exact||exact.cat!==cat){alert("Bitte zuerst einen eindeutigen Treffer aus dem Katalog auswählen. Es wird kein unverbundener neuer Eintrag erstellt.");return}
+ const exactCandidates=[...catalog,...saveCatalog,...externalCatalog].filter(x=>foldName(x.name)===foldName(name)&&x.cat===cat);
+ const exact=matched||(exactCandidates.length===1?exactCandidates[0]:null);
+ if(!exact||exact.cat!==cat){alert("Bitte zuerst einen eindeutigen Treffer aus dem Katalog auswählen. Bei gleichnamigen Fundorten musst du den konkreten Eintrag bestätigen.");return}
  mutate(()=>{
   const row=getOrCreateCatalogEntry(exact,status,cameraPhoto);
   if(notes)row.userNotes=[row.userNotes,notes].filter(Boolean).join(" · ");
