@@ -209,16 +209,33 @@ function allCollectionItems(){
  }
  return [...unique.values()];
 }
+function verifiedMissable(i){
+ const sources=Array.isArray(i.source_links)?i.source_links:Array.isArray(i.loss_sources)?i.loss_sources:[];
+ return i.missable===true&&(i.missable_verified===true||i.verified_in_game===true)&&(sources.length>0||/^https:\/\//.test(i.source_url||""));
+}
 function recoveryInfo(i){
- if(i.loss_category&&i.loss_detail)return {title:i.loss_label||"Individuell geprüft",description:i.loss_detail,color:["unique_weapon","shop_unlock","edition_unlock"].includes(i.loss_category)?"ok":["mission_missable","story_reward"].includes(i.loss_category)?"warn":"",confidence:i.loss_confidence||"mittel",sources:i.loss_sources||[],verified:true};
- if(i.cat==="Waffen & Ausrüstung")return {title:"Besitz entscheidet",description:"Gekaufte Waffen sowie freigeschaltete besondere Varianten können normalerweise im Waffenlager erneut ausgerüstet werden. Aufgehobene gewöhnliche Waffen sind dagegen bei Tod oder Festnahme verlierbar. Der Erwerbsweg dieses Eintrags wurde nicht einzeln geprüft.",color:"",confidence:"allgemeine Spielregel",sources:["https://www.gamesradar.com/games/grand-theft-auto/gta-6-weapon-ownership-explained/"],verified:false};
- if(i.cat==="Fahrzeuge")return {title:"Registrierung prüfen",description:"Normale Fahrzeuge können unregistriert verloren gehen. Feste Standout-Fundorte bieten häufig Respawns; Gangverstecke und Story-Belohnungen sind Ausnahmen. Dieses Fahrzeug wurde nicht individuell geprüft.",color:"",confidence:"allgemeine Spielregel",sources:["https://www.keengamer.com/articles/guides/gta-6-standout-vehicles-how-to-find-register-and-respawn-rare-cars/"],verified:false};
- if(["Hauptmissionen","Nebenmissionen","Tresore & Hinweise"].includes(i.cat))return {title:"Frist nicht geprüft",description:"Manche Inhalte hängen von Kapitel oder Entscheidungen ab. Für diesen Eintrag wurde keine konkrete Frist bestätigt.",color:"",confidence:"nicht geprüft",sources:[],verified:false};
- if(["Kleidung","Outfits","Tattoos","Make-up","Frisuren & Bärte","Masken","Brillen","Schmuck & Accessoires","Waffenlackierungen","Waffenaufsätze","Fahrzeugmods"].includes(i.cat))return {title:"Freischaltung prüfen",description:"Gekaufte oder freigeschaltete Styles sind meist erneut verfügbar; Belohnungen und Modifikationen können Sonderregeln haben. Nicht einzeln geprüft.",color:"",confidence:"allgemeine Einschätzung",sources:[],verified:false};
- return {title:"Nicht geprüft",description:"Keine verlässliche Auskunft zur Wiederbeschaffung vorhanden.",color:"",confidence:"nicht geprüft",sources:[],verified:false};
+ const verified=i.loss_verified===true&&Array.isArray(i.loss_sources)&&i.loss_sources.some(u=>typeof u==="string"&&/^https:\/\//.test(u));
+ if(verified&&i.loss_detail)return {
+  title:i.loss_label||"Eintrag geprüft",description:i.loss_detail,
+  color:["mission_missable","story_reward"].includes(i.loss_category)?"warn":"",
+  confidence:i.loss_confidence||"quellenbasiert",sources:i.loss_sources,verified:true
+ };
+ if(i.reacquirable===true&&i.reacquirable_verified===true)return {title:"Wiederbeschaffbar (belegt)",description:"Dieser Gegenstand hat eine belegte Wiederbeschaffungsmöglichkeit.",color:"ok",confidence:"individuell geprüft",sources:i.source_links||[],verified:true};
+ if(i.reacquirable===false&&i.reacquirable_verified===true)return {title:"Nicht wiederbeschaffbar (belegt)",description:"Die konkrete Variante kann nach Verlust nicht wiederbeschafft werden.",color:"warn",confidence:"individuell geprüft",sources:i.source_links||[],verified:true};
+ if(verifiedMissable(i))return {title:"Verpassbar (belegt)",description:"Für diesen Inhalt wurde ein belegtes Verpassbarkeitsrisiko erfasst.",color:"warn",confidence:"individuell geprüft",sources:i.source_links||[],verified:true};
+ return {title:"Unbekannt",description:"Für diesen konkreten Gegenstand ist die Wiederbeschaffbarkeit nicht ausreichend bestätigt. Allgemeine Tipps sind keine Garantie für dieses Exemplar.",color:"",confidence:"nicht individuell geprüft",sources:[],verified:false};
 }
 function potentialLossWarning(i){const r=recoveryInfo(i);return r.title+": "+r.description}
-function recoveryDetails(i){const r=recoveryInfo(i);return '<section><h3>Wiederbeschaffbarkeit</h3><span class="tag '+r.color+'">'+esc(r.title)+'</span><p>'+esc(r.description)+'</p><small class="muted">Quellenlage: '+esc(r.confidence)+(r.verified?' · individueller Eintrag':' · allgemeine Regel')+'</small>'+(r.sources.length?'<p>'+r.sources.filter(u=>typeof u==="string"&&/^https:\/\//.test(u)).slice(0,3).map((u,n)=>'<a target="_blank" rel="noopener" href="'+esc(u)+'">Quelle '+(n+1)+'</a>').join(' · ')+'</p>':'')+'</section>'}
+function recoveryDetails(i){
+ const r=recoveryInfo(i);
+ const links=(r.sources||[]).filter(u=>typeof u==="string"&&/^https:\/\//.test(u)).slice(0,3)
+  .map((u,n)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(u)+'">Beleg '+(n+1)+'</a>').join(' · ');
+ const cosmetic=isStandout(i)?'<section><h3>Einzigartige Originaloptik</h3>'+
+ '<p class="muted">Allgemeine Vorsicht bei Standouts: Einzigartige Lackierungen oder Karosserieteile könnten nach einem Umbau nicht erneut verfügbar sein. Keine fahrzeugspezifische Bestätigung. Vor Respray, Umbau oder Registrierung prüfen.</p>'+
+ '<p><a target="_blank" rel="noopener noreferrer" href="https://www.gtabase.com/gta-6/map/?feature=standout-vehicle">Allgemeiner Standout-Guide</a></p></section>':"";
+ return '<section><h3>Wiederbeschaffbarkeit</h3><span class="tag '+r.color+'">'+esc(r.title)+'</span><p>'+esc(r.description)+'</p>'+
+ '<small class="muted">Prüfstatus: '+esc(r.confidence)+'</small>'+(links?'<p>'+links+'</p>':"")+'</section>'+cosmetic;
+}
 function setCollectionStatus(i,next){
  const prior=i.status||"Offen";
  if(prior===next)return;
@@ -251,7 +268,7 @@ function progressOf(i){
  const p=i.progress||{},legacy=i.status||"Offen",vehicle=i.cat==="Fahrzeuge";
  return {discovered:p.discovered??["Entdeckt","Besessen","Erledigt","Verkauft","Verpasst"].includes(legacy),
  owned:p.owned??(legacy==="Besessen"),completed:p.completed??(legacy==="Erledigt"||(!vehicle&&["Entdeckt","Besessen"].includes(legacy))),
- sold:p.sold??(vehicle&&legacy==="Verkauft"),lost:p.lost??(legacy==="Verpasst"),riskFlagged:!!p.riskFlagged};
+ sold:p.sold??(vehicle&&legacy==="Verkauft"),lost:p.lost??(legacy==="Verpasst"),riskFlagged:!!p.riskFlagged,scanned:!!p.scanned,originalLook:p.originalLook||"unknown"};
 }
 function categoryProgressType(cat){
  if(cat==="Fahrzeuge")return "vehicle";
@@ -294,7 +311,7 @@ function setProgressFlag(i,flag,on){
 function progressControls(i){
  const p=progressOf(i),type=categoryProgressType(i.cat);
  const check=(flag,label,active)=>'<label class="progress-check"><input type="checkbox" data-progress-flag="'+flag+'" '+(active?"checked":"")+'><span>'+esc(label)+'</span></label>';
- const main=type==="vehicle"?check("discovered","Entdeckt",p.discovered)+check("owned","Im Besitz",p.owned)+check("sold","Verkauft",p.sold)+check("lost","Verloren",p.lost)
+ const main=type==="vehicle"?check("discovered","Entdeckt",p.discovered)+check("owned","Im Besitz",p.owned)+check("sold","Verkauft",p.sold)+check("lost","Verloren",p.lost)+(isStandout(i)?check("scanned","WAiNK gescannt",p.scanned):"")
  :type==="task"?check("completed","Abgeschlossen",p.completed):type==="discovered"?check("discovered","Entdeckt",p.discovered)
  :check("completed",type==="found"?"Gefunden":"Gesammelt / freigeschaltet",p.completed);
  return '<div class="progress-controls">'+main+check("riskFlagged","Persönlich als riskant markieren",p.riskFlagged)+'</div>';
@@ -307,12 +324,33 @@ async function setItemPhoto(i,file){
 function saveItemNotes(i,notes){
  mutate(()=>{const mine=getProgressRow(i);mine.userNotes=notes;mine.lastSeenAt=new Date().toISOString()});
 }
-function isRisky(i){return progressOf(i).riskFlagged||i.missable===true||["Einmalig","Verpassbar"].includes(i.risk)&&recoveryInfo(i).verified}
+function isRisky(i){return progressOf(i).riskFlagged||verifiedMissable(i)||recoveryInfo(i).verified&&recoveryInfo(i).color==="warn"}
 function matchesBrowseFilter(i,filter){
  const p=progressOf(i);
- return filter==="Alle"||filter==="Entdeckt"&&isTracked(i)||filter==="Nicht entdeckt"&&!isTracked(i)||filter==="Im Besitz"&&p.owned||filter==="Riskant"&&isRisky(i)||filter==="Missable"&&i.missable===true;
+ return filter==="Alle"||filter==="Entdeckt"&&isTracked(i)||filter==="Nicht entdeckt"&&!isTracked(i)||filter==="Im Besitz"&&p.owned||filter==="Riskant"&&isRisky(i)||filter==="Missable"&&verifiedMissable(i);
 }
-function vehicleGroup(i){return isStandout(i)?standoutGroup(i):String(i.cls||i.type||"Nicht zugeordnet").trim()||"Nicht zugeordnet"}
+function vehicleGroup(i){
+ if(isStandout(i))return standoutGroup(i);
+ const raw=String(i.cls||i.type||"").trim(),lower=raw.toLowerCase();
+ const named={"suv":"SUVs","suvs":"SUVs","4-door suv":"SUVs","4-door sedan":"Limousinen","sedans":"Limousinen","sedan":"Limousinen",
+ "4-door saloon":"Limousinen","2-door coupe":"Coupés","2-door coupé":"Coupés","2-door cabriolet":"Cabriolets","2-door convertible":"Cabriolets",
+ "sports":"Sportwagen","sport":"Sportwagen","super":"Supersportwagen","supercars":"Supersportwagen",
+ "motorcycles":"Motorräder","motorcycle":"Motorräder","sports bike":"Sportmotorräder",
+ "boats":"Boote","airboat":"Airboats","planes":"Flugzeuge","helicopters":"Hubschrauber",
+ "off-road":"Geländewagen","muscle":"Muscle Cars","vans":"Vans"};
+ return named[lower]||raw||"Nicht zugeordnet";
+}
+function browseGroupFor(i){
+ if(i.cat==="Fahrzeuge")return vehicleGroup(i);
+ if(i.cat==="Kleidung")return clothingGroup(i);
+ const value=String(i.subcategory||i.cls||i.type||"").trim();
+ return value||"Nicht zugeordnet";
+}
+function hasSubgroups(cat,rows){
+ if(["Fahrzeuge","Kleidung"].includes(cat))return true;
+ if(!["Sammelobjekte","Aktivitäten","Waffen & Ausrüstung","Fahrzeugmods","Waffenaufsätze","Waffenlackierungen","Tattoos","Make-up","Masken","Brillen","Outfits"].includes(cat))return false;
+ return new Set(rows.map(browseGroupFor)).size>1;
+}
 
 function resetBrowser(categoryName=""){browseCategory=categoryName;browseType="";browseGroup="";browseItem="";browseQuery="";browsePageSize=60;browseFilter="Alle"}
 function isStandout(item){return item.vehicle_collection==="Standouts"||item.source_kind==="user_screenshot"&&item.cat==="Fahrzeuge"||item.id==="verified-vanessas-growler"}
@@ -410,12 +448,17 @@ if(!browseCategory){
  const rows=catalogueRows.filter(i=>i.cat==="Fahrzeuge"&&!isStandout(i));
  const groups=[...new Set(rows.map(vehicleGroup))].sort((a,b)=>a.localeCompare(b,"de"));
  html+='<div class="guide-grid">'+groups.map(group=>browseButtonHtml(group,rows.filter(i=>vehicleGroup(i)===group),'data-browse-group="'+esc(group)+'"')).join("")+'</div>';
-}else if(browseCategory==="Kleidung"&&!browseItem&&!browseGroup){
+}else if(browseCategory!=="Fahrzeuge"&&!browseItem&&!browseGroup&&
+ hasSubgroups(browseCategory,catalogueRows.filter(i=>i.cat===browseCategory))){
+ const rows=catalogueRows.filter(i=>i.cat===browseCategory);
+ const groups=[...new Set(rows.map(browseGroupFor))].sort((a,b)=>a==="Nicht zugeordnet"?1:b==="Nicht zugeordnet"?-1:a.localeCompare(b,"de"));
+ html+='<div class="guide-grid">'+groups.map(group=>browseButtonHtml(group,rows.filter(i=>browseGroupFor(i)===group),'data-browse-group="'+esc(group)+'"')).join("")+'</div>';
+}else if(false&&browseCategory==="Kleidung"&&!browseItem&&!browseGroup){
  const rows=catalogueRows.filter(i=>i.cat==="Kleidung");
  const groups=[...new Set(rows.map(clothingGroup))];
  html+='<div class="guide-grid">'+groups.map(group=>browseButtonHtml(group,rows.filter(i=>clothingGroup(i)===group),'data-browse-group="'+esc(group)+'"')).join("")+'</div>';
 }else if(browseItem){
- const rows=catalogueRows.filter(i=>i.cat===browseCategory&&(!browseType||(browseType==="Standouts"?isStandout(i):!isStandout(i)))&&(!browseGroup||(browseCategory==="Fahrzeuge"?vehicleGroup(i)===browseGroup:clothingGroup(i)===browseGroup)));
+ const rows=catalogueRows.filter(i=>i.cat===browseCategory&&(!browseType||(browseType==="Standouts"?isStandout(i):!isStandout(i)))&&(!browseGroup||(browseGroupFor(i)===browseGroup)));
  const i=rows.find(x=>x.name===browseItem);
  if(!i){browseItem="";root.innerHTML=html+'<p>Gegenstand nicht mehr in dieser Kategorie verfügbar.</p>';return}
  const stats=i.stats&&typeof i.stats==="object"?Object.entries(i.stats).filter(([k,v])=>v!==null&&v!==undefined).map(([k,v])=>'<div class="row" style="padding:5px 0"><span>'+esc(({"speed":"Geschwindigkeit","acceleration":"Beschleunigung","asphalt_handling":"Straßenhandling","offroad_handling":"Geländehandling","strength":"Robustheit","damage":"Schaden","accuracy":"Präzision","handling":"Handling","range":"Reichweite"})[k]||k)+'</span><b>'+esc(v)+'/10</b></div>').join(""):"";
@@ -434,7 +477,7 @@ if(!browseCategory){
 }else{
  let rows=catalogueRows.filter(i=>i.cat===browseCategory);
  if(browseType)rows=rows.filter(i=>browseType==="Standouts"?isStandout(i):!isStandout(i));
- if(browseGroup)rows=rows.filter(i=>browseCategory==="Fahrzeuge"?vehicleGroup(i)===browseGroup:clothingGroup(i)===browseGroup);
+ if(browseGroup)rows=rows.filter(i=>browseGroupFor(i)===browseGroup);
  const filters=["Alle","Entdeckt","Nicht entdeckt",...(browseCategory==="Fahrzeuge"?["Im Besitz"]:[]),"Riskant","Missable"];
  html+='<section><label class="field">Suche in dieser Gruppe<input id="browseSearch" value="'+esc(browseQuery)+'" placeholder="Namen suchen …"></label><div class="browse-filter">'+filters.map(x=>'<button data-browse-filter="'+x+'" class="'+(browseFilter===x?"active":"")+'">'+x+'</button>').join("")+'</div></section>';
  const matches=rankedNameSearch(rows.filter(i=>matchesBrowseFilter(i,browseFilter)).sort((a,b)=>a.name.localeCompare(b.name,"de")),browseQuery);
