@@ -65,4 +65,23 @@ assert.equal(scope.progressOf(changed).sold,false);
 assert.equal(scope.progressOf(changed).discovered,true);
 assert.equal(scope.db.slots.B.progress.diy1.progress.owned,true,"Second save independent");
 assert.equal(scope.db.slots.A.progress.diy1.progress.owned,true);
+
+// Two different physical collectible spots may have identical display names.
+// They must have separate catalog IDs and never share a progress checkbox.
+const pins=[
+ {id:"openmap-flamingo-001",name:"Cocaine Flamingo",cat:"Sammelobjekte",source_kind:"open_gta_map",cls:"Cocaine Flamingo"},
+ {id:"openmap-flamingo-002",name:"Cocaine Flamingo",cat:"Sammelobjekte",source_kind:"open_gta_map",cls:"Cocaine Flamingo"}
+];
+scope.externalCatalog=pins;
+const separate=scope.allCollectionItems().filter(x=>x.cat==="Sammelobjekte"&&x.name==="Cocaine Flamingo");
+assert.equal(separate.length,2,"Same-named map pins must remain separate items");
+assert.notEqual(scope.catalogKey(pins[0]),scope.catalogKey(pins[1]));
+scope.setProgressFlag(separate[0],"completed",true);
+const after=scope.allCollectionItems().filter(x=>x.cat==="Sammelobjekte"&&x.name==="Cocaine Flamingo");
+assert.equal(after.filter(x=>scope.progressOf(x).completed).length,1,"Only one pin should be checked");
+const mapSnapshot=JSON.parse(fs.readFileSync("open-map-catalog.json","utf8"));
+assert.ok(mapSnapshot.items.length>=2000,"Map snapshot must have real catalog rows");
+assert.ok(mapSnapshot.items.filter(x=>x.cat==="Fahrzeuge").every(x=>x.map_id.startsWith("standout-vehicle-")),
+ "Generic vehicle spawns cannot be described as unique standout vehicles");
+
 console.log("PASS: syntax, manufacturer aliases, separate images, safe migration, independent save slots, category progress");
