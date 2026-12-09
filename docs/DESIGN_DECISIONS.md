@@ -151,6 +151,16 @@ Auf Kacheln nur **passende** Buttons und Fortschrittsbegriffe anzeigen. Gewünsc
 - **Deployment separat prüfen**: Beim Nachsehen war auf Netlify noch der Deploy vom **08.12.2026 09:51 UTC** (`025f1ae7`) veröffentlicht – älter als die GitHub-Korrekturen. Die GitHub-Commits allein machen die Änderungen auf `gta-vi-companion.netlify.app` noch nicht sichtbar.
 - Dies ist eine kompatible Frontend-Erweiterung des bestehenden lokalen Spielstandmodells, **noch keine vollständige SQL/Supabase-Migration** zu physischen `catalog_items`- und `user_progress`-Tabellen. Alte unzugeordnete Nutzereinträge werden nicht automatisch gelöscht. Deduplizierung und mehrdeutige Zuordnungen bleiben als eigene Aufgaben.
 
+
+## Suche und Kamera – Beschluss und Implementierung (09.12.2026)
+
+- **Entwicklungsablauf:** Weitere Features zuerst gesammelt entwickeln, testen und danach bewusst deployen; aktuell keinen automatischen Netlify-Deploy auslösen.
+- **Bestehende Kamera-Funktion:** Foto aufnehmen oder hochladen, lokal mit **Tesseract.js** Text erkennen, identifizierten Namen aus den importierten Katalogdaten vorschlagen, Treffer **vom Nutzer bestätigen lassen**, dann persönlichen Spielstand aktualisieren. Dafür ist keine kostenpflichtige KI-API notwendig. **Grenze:** reine visuelle Objekt-/Fahrzeugerkennung ohne lesbaren Namen ist nicht implementiert; dafür wäre ein Bildmodell oder eine externe Vision-API nötig. Die OCR ist empfindlich gegenüber unscharfen Screenshots, Spiegelungen und schlechter Beleuchtung.
+- **Im Code ergänzt:** Die normale Sammlungssuche und die manuelle Katalogsuche im Kamera-Tab verwenden eine priorisierte, tippfehlertolerante Suche (exakt > Präfix > Teiltext > ähnliche Schreibweise, mehrwortige Suchbegriffe, 1–2 vertauschte/fehlende/falsche Zeichen). Für sehr kurze Eingaben keine aggressive Fuzzy-Suche. Passende Vorschläge werden angezeigt, **nie automatisch als Besitz/Fund markiert**. Tests u. a. für „EMRUUS“ → „Emerus“, „Purpel Drank“ → „Purple Drank Emerus“ und „Bert Nuts“ → „Beer Nuts Yosemite“ durchlaufen.
+- **OCR-Katalog:** Foto-Textabgleich und bestätigte Speicherung betrachten jetzt auch den importierten `saveCatalog` (Kosmetik, Kleidung, Gegenstände), nicht nur Fahrzeug-/Online-Teilkataloge. Fehlende Bilddaten lassen sich dadurch nicht automatisch visuell erkennen.
+- **Projektübergreifende Suchregel:** Auch andere Apps sollen Suchbegriffe mit üblichen Tippfehlern, ähnlichen Namen, Wortvarianten und vertauschten Zeichen finden und nach Relevanz ordnen. Für das unabhängige Projekt **Nebenbei** ist diese Anforderung in `LarissaRickler/nebenbei/docs/search-quality.md` dokumentiert. Die dortige React-Implementierung ist **noch offen**.
+- **Status:** GitHub-Code geändert, reine JavaScript-Syntax und mehrere Suchfälle geprüft; dies ersetzt weder eine vollständige Browser-/End-to-End-Prüfung noch einen bewusst später auszulösenden Netlify-Deploy.
+
 ## Abnahmekriterien für die nächste Implementierung
 
 1. Waffenkarte zeigt **„Gefunden“**, nicht „Besessen/Verkauft“; nach Häkchen korrekt als gesammelt gezählt.
