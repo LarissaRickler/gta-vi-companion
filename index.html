@@ -343,6 +343,7 @@ function setProgressFlag(i,flag,on){
   if(flag==="owned"&&on){p.discovered=true;p.sold=false;p.lost=false}
   if((flag==="sold"||flag==="lost")&&on){p.discovered=true;p.owned=false;if(flag==="sold")p.lost=false;else p.sold=false}
   if(flag==="discovered"&&!on){p.owned=false;p.sold=false;p.lost=false}
+  if(flag==="completed"&&i.cat!=="Fahrzeuge"){p.discovered=on;p.owned=false}
   mine.progress=p;mine.lastSeenAt=new Date().toISOString();
   if(flag==="discovered"&&on&&!mine.discoveredAt)mine.discoveredAt=mine.lastSeenAt;
   mine.status=i.cat==="Fahrzeuge"?(p.owned?"Besessen":p.sold?"Verkauft":p.lost?"Verpasst":p.discovered?"Entdeckt":"Offen"):p.completed?"Erledigt":p.discovered?"Entdeckt":"Offen";
