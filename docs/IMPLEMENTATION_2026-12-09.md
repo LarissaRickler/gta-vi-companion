@@ -57,3 +57,14 @@
 - GTABase Standout DIY Chavos: https://www.gtabase.com/gta-6/vehicles/diy-chavos
 - GTA6 House DIY Chavos: https://gta6.house/library/vehicles/diy-chavos
 - GTABase allgemeine Standouts: https://www.gtabase.com/gta-6/map/?feature=standout-vehicle
+
+## Zusatzprüfung – eindeutige Fundorte und Datenqualität (09.12.2026)
+
+- Open-GTA-Map-Snapshot nach Nachprüfung korrigiert: **2.580** katalogisierte Objekte (1.910 Sammelobjekte, 354 Aktivitäten, 316 ausdrücklich als `standout-vehicle-*` markierte Fahrzeugfundorte). **403 generische `vehicle-spawn-*`-Markierungen entfernt**: Eine normale Fahrzeug-Spawnposition ist nicht automatisch ein einzigartiges Standout-Fahrzeug. Die manuelle Open-Map-Aktualisierung nutzt jetzt dieselbe Regel.
+- Doppelte **Anzeigenamen** sind bei physischen Sammelobjekten normal: beispielsweise mehrere „Cocaine Flamingo“-Positionen. Für Aktivitäten und Sammelobjekte aus Open GTA 6 Map ist die ID pro Fundort maßgeblich; die Karten und Detailansichten wählen nach ID statt nach Namen. Erledigung eines Fundorts darf keinen anderen Fundort mit gleichem Namen abhaken.
+- Migration: Ein alter Eintrag ohne bekannte Quell-ID darf bei mehrdeutigen Map-Namen nicht stillschweigend einem der Fundorte zugewiesen werden. Das alte Häkchen/Foto bleibt in einem **nicht zugeordneten Alt-Eintrag** erhalten; die Originaldaten bleiben unangetastet.
+- Jeder Open-Map-Eintrag verlinkt auf seine individuelle Fundort-Seite unter `fbritoferreira.github.io/gta6/l/<id>/`. Die Quellenangabe bleibt ausdrücklich CC BY 4.0 **nur für originäre Metadaten**; Rockstar-Screenshots werden weiterhin nicht importiert.
+- Verpassbarkeit oder Wiederbeschaffbarkeit wird erst dann als „belegt“ markiert, wenn explizite Verifizierungsflags **und** individuelle Quellenlinks vorhanden sind. Ein generischer API-/Repository-Link ist kein Beleg.
+- Kamerasuche bei gleichnamigen Katalogobjekten: Treffer mit Fundort unterscheiden; keine unbestätigte automatische Auswahl eines beliebigen gleichnamigen Eintrags.
+- Regression: JavaScript-Syntaxkompilierung erfolgreich; isolierte Testfälle mit **zwei gleichnamigen Cocaine Flamingos** und einem alten unzugeordneten Fund bestätigen, dass beide Katalogpositionen getrennt bleiben, der Altbestand erhalten bleibt und keine falsche Migration erfolgt. Zusätzliche `tests/catalog-layer.test.cjs`-Prüffälle committed; **vollständiger Node-/Browser-Test bleibt ausstehend**.
+- Die gesondert probeweise erzeugte Datei `map-catalog.json` wurde wieder entfernt; `open-map-catalog.json` bleibt die alleinige eingebundene Offline-Quelle. **Keine Änderung an `main`, kein Deployment**.
