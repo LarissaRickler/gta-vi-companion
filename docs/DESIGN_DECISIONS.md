@@ -1,5 +1,8 @@
 # Produkt- und Designentscheidungen – GTA VI Companion
 
+> **Aktueller Entwicklungsstand 09.12.2026:** [Implementierungsbericht mit Quellprüfung, Migration, Tests und offenen Punkten](IMPLEMENTATION_2026-12-09.md). Die Änderungen sind im Branch `develop/collection-and-camera`, nicht als geprüfter Produktivstand zu behandeln. Frühere Abschnitte dieser Datei geben teilweise den damaligen Stand wieder.
+
+
 Stand: 08.12.2026. Ergänzend gilt die [chat-übergreifende Projektübergabe](GTA_PROJECT_HANDOFF.md) mit Quellen, Architektur, Backlog und Standprüfung. **Dies ist die dauerhafte Entscheidungsgrundlage für künftige Chat- und Coding-Sessions.** Bei Widersprüchen zwischen älterem Code, älteren README-Abschnitten und dieser Datei gelten die hier dokumentierten neueren Entscheidungen. Nicht als implementiert behandeln, was unten als offen markiert ist.
 
 ## Produktziel
