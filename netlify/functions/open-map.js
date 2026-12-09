@@ -17,7 +17,7 @@ exports.handler=async(event)=>{
   const seen=new Set(),items=[];
   for(const x of raw){
    if(!x||typeof x.id!=="string"||typeof x.name!=="string"||!x.name.trim())continue;
-   let cat=x.kind==="vehicle"&&/standout/i.test(x.type||"")?"Fahrzeuge":collect.has(x.kind)?"Sammelobjekte":activity.has(x.kind)?"Aktivitäten":null;
+   let cat=x.kind==="vehicle"&&/^standout-vehicle-/.test(x.id)&&/standout/i.test(x.type||"")?"Fahrzeuge":collect.has(x.kind)?"Sammelobjekte":activity.has(x.kind)?"Aktivitäten":null;
    if(!cat||seen.has(x.id))continue;seen.add(x.id);
    const item={id:"openmap-"+x.id,name:x.name.slice(0,200),cat,cls:String(x.type||"").slice(0,100),source_kind:"open_gta_map",
     source_url:"https://github.com/fbritoferreira/gta6",license:"CC BY 4.0 (original map data only)",
