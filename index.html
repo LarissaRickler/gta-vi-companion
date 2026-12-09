@@ -344,7 +344,7 @@ if(!browseCategory){
  if(browseGroup)rows=rows.filter(i=>browseCategory==="Fahrzeuge"?vehicleGroup(i)===browseGroup:clothingGroup(i)===browseGroup);
  const filters=["Alle","Entdeckt","Nicht entdeckt",...(browseCategory==="Fahrzeuge"?["Im Besitz"]:[]),"Riskant","Missable"];
  html+='<section><label class="field">Suche in dieser Gruppe<input id="browseSearch" value="'+esc(browseQuery)+'" placeholder="Namen suchen …"></label><div class="browse-filter">'+filters.map(x=>'<button data-browse-filter="'+x+'" class="'+(browseFilter===x?"active":"")+'">'+x+'</button>').join("")+'</div></section>';
- const matches=rows.filter(i=>foldName(i.name).includes(foldName(browseQuery))&&matchesBrowseFilter(i,browseFilter)).sort((a,b)=>a.name.localeCompare(b.name,"de"));
+ const matches=rankedNameSearch(rows.filter(i=>matchesBrowseFilter(i,browseFilter)).sort((a,b)=>a.name.localeCompare(b.name,"de")),browseQuery);
  html+='<p class="gallery-caption">'+matches.length+' Einträge · '+countProgress(rows)+' gesammelt</p><div class="gallery-grid">'+matches.slice(0,browsePageSize).map(galleryCard).join("")+'</div>';
  if(matches.length>browsePageSize)html+='<button id="browseMore" style="width:100%">Weitere '+Math.min(60,matches.length-browsePageSize)+' anzeigen</button>';
 }
@@ -566,6 +566,42 @@ async function loadAtlas(force=false){
 }
 function foldName(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim().replace(/ +/g," ")}
 function editDistance(a,b){const x=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=x[0];x[0]=i;for(let j=1;j<=b.length;j++){let v=x[j];x[j]=Math.min(x[j]+1,x[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=v}}return x[b.length]}
+/* Search UX rule: exact/prefix matches first, then typo-tolerant suggestions.
+   Fuzzy suggestions are never automatic evidence of item ownership. */
+function searchScore(query,value){
+ const q=foldName(query),v=foldName(value);
+ if(!q)return 1;if(!v)return 0;
+ if(q===v)return 1;
+ if(v.startsWith(q))return .96;
+ if(v.includes(q))return .92;
+ const words=q.split(" "),target=v.split(" ");
+ if(words.length>1&&words.every(t=>target.some(w=>w===t||w.startsWith(t))))return .9;
+ const edits=q.length<4?0:q.length<5?1:2;
+ if(Math.abs(q.length-v.length)<=edits){
+  const d=editDistance(q,v);if(d<=edits)return .84-d*.06;
+  for(let k=0;k<q.length-1;k++){
+   if(q[k]===q[k+1])continue;
+   if(q.slice(0,k)+q[k+1]+q[k]+q.slice(k+2)===v)return .85;
+  }
+ }
+ function wordMatch(t,w){
+  if(w===t||w.startsWith(t))return true;
+  if(t.length<4||Math.abs(t.length-w.length)>2)return false;
+  const max=t.length<7?2:Math.min(3,Math.floor(t.length/4));
+  return editDistance(t,w)<=max;
+ }
+ const matches=words.filter(t=>target.some(w=>wordMatch(t,w))).length;
+ if(matches===words.length)return .79;
+ if(matches&&words.length>1)return .55*matches/words.length;
+ return 0;
+}
+function rankedNameSearch(items,query,limit=10000){
+ if(!foldName(query))return items.slice(0,limit);
+ return items.map(item=>({item,score:searchScore(query,item.name)}))
+ .filter(x=>x.score>=.7).sort((a,b)=>b.score-a.score||a.item.name.localeCompare(b.item.name,"de"))
+ .slice(0,limit).map(x=>x.item);
+}
+
 function matchCatalogText(ocr){
  const lines=String(ocr||"").split(/\n+/).map(foldName).filter(x=>x.length>3);
  const full=foldName(ocr);
@@ -592,7 +628,7 @@ function showScanMatches(){
 }
 function scanManualSearch(s){
  const value=foldName(s);if(value.length<3){scanMatches=[];showScanMatches();return}
- scanMatches=[...catalog,...externalCatalog].filter(x=>foldName(x.name).includes(value)).slice(0,8);showScanMatches()
+ scanMatches=rankedNameSearch([...catalog,...saveCatalog,...externalCatalog],value,45).filter((x,i,arr)=>arr.findIndex(y=>foldName(y.name)===foldName(x.name)&&y.cat===x.cat)===i).slice(0,8).map(x=>({...x,confidence:Math.round(searchScore(value,x.name)*100)}));showScanMatches()
 }
 async function loadOcrLibrary(){
  if(window.Tesseract)return window.Tesseract;
