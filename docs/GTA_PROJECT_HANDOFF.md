@@ -109,3 +109,25 @@
 3. Vor dem Coding Git-/Datenstand sichern; **keine neue Supabase-Tabelle als vorhanden voraussetzen** und keine Zugangsdaten in Git speichern.
 4. Eine konkrete offene Aufgabe implementieren, lokale/static JS-Checks ausführen, historische Datenmigration testen, Dokumentationsstatus aktualisieren, Git-Commit liefern und Netlify-Deployment separat bestätigen.
 5. Alte Absprachen nicht neu erfinden: die dokumentierten Entscheidungen und expliziten Negativ-Constraints gelten weiter, bis der Nutzer sie bewusst revidiert.
+
+
+## 11. Konsolidierung der Entwicklungschats – 10.12.2026
+
+Git ist die Single Source of Truth; neue Chats beginnen mit dieser Datei, DESIGN_DECISIONS.md und README. Entscheidungen und offene Aufgaben laufend im Repository dokumentieren. Die drei alten Freigabelinks konnten nicht vollständig ausgewertet werden; dieser Nachtrag sichert den verfügbaren Gesprächskontext, nicht sämtliche Originalnachrichten.
+
+### Konkrete offene Aufgaben (Nutzermeldungen, nicht als behoben verifiziert)
+
+- P0: Backup `gta-companion-backup.json` wurde als ungültig abgelehnt. Importformat diagnostizieren, kompatible Migration implementieren, Original sichern. Fortschritt nach „First Playthrough“ übertragen; Spielstand „Cc“ erst nach verifizierter vollständiger Übertragung entfernen. Keine persönlichen Backupdaten öffentlich in Git einchecken. Originaldatei muss für tatsächliche Migration verfügbar sein.
+- P0: 13 falsch zugeordnete Standorte/Fahrzeuge laut Nutzer. Konkrete IDs anhand Originalbackup/Screenshots ermitteln; keine geratenen Zuordnungen. Alle 13 einzeln prüfen, Fortschritt/Fotos/Notizen erhalten.
+- P1: Doppelte Sammlung auf Startseite. Nutzer meldete wiederholt Duplikat; Commit 32d1ba0f671dcb4950998eace677a0d63087fd9b entfernt redundante Überschrift. Live-Abnahme offen. Alternative Warnungsbutton für einzigartige/nicht wiederbeschaffbare Inhalte war ein Vorschlag, keine Pflicht zur Umsetzung.
+- P1: Kamera-Zoom fehlt. Geräteunterstützung über MediaTrackCapabilities prüfen; bei fehlendem optischem Zoom geeigneten digitalen Fallback prüfen. Auf Mobilgerät testen.
+- P2: GTABase-Karte https://www.gtabase.com/gta-6/map/ inklusive Geheimnissen als Kandidat prüfen. Nutzer möchte private, rechtmäßige Nutzung. Keine ungeklärte Daten-/Bildübernahme; Verlinkung als Alternative.
+- P1: GitHub, Netlify und ChatGPT Sites auseinanderhalten. Sites-Projekt appgprj_6b185e8bd62481918761405f2461088a; Git maßgeblich. Nutzer wünschte zuletzt Änderungen live und teilweise Deployment zuerst. Tatsächlichen Deploy und ausgelieferte Version separat prüfen, keine Synchronisierung behaupten ohne Nachweis.
+
+### Fortschrittskorrektur / jüngste bekannte Commits
+
+DESIGN_DECISIONS.md dokumentiert neuere Implementierungen als Abschnitt 8: kategorietypische Statusflags, Filter, getrennte Fahrzeugzähler und Fotorollen im Code; vollständige Migration und Abnahme bleiben offen. 4f23a69 verbessert fehlertolerante Suche, 054601e erweitert OCR auf Item-/Kosmetikkatalog, 2818917 dokumentiert OCR und Suche. OCR lokal via Tesseract mit Bestätigung; keine reine visuelle Objekterkennung. 32d1ba0 entfernt redundante Sammlungsüberschrift. Diese Angaben belegen Git-Änderungen, nicht erfolgreiche Live-Tests.
+
+### Chat-Aufbewahrung
+
+Alte Chats sind für den dokumentierten Entwicklungsstand nicht erforderlich, aber vollständige Archivierung der Originaldetails und Anhänge ist nicht nachgewiesen. Vor endgültigem Löschen insbesondere Originalbackup und Screenshots mit den 13 Zuordnungsfehlern separat sichern. Keine Löschung durch den Assistenten. Dieser Nachtrag verändert keinen App-Code.
