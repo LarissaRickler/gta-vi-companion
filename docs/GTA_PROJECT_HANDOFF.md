@@ -148,3 +148,7 @@ Alte Chats sind für den dokumentierten Entwicklungsstand nicht erforderlich, ab
 - Commit `ee5b749`: In `allCollectionItems()` überschreiben ältere persönliche Fortschrittseinträge nicht länger die verfügbaren Katalogattribute `location`, `standout_group`, `vehicle_collection`, `group_verified`, `cls`, `maker`, `base_vehicle`, `obtain_method` und `source_kind`. Persönliche Statusflags, Fotos und Notizen bleiben bestehen. Der Fix betrifft die Zusammenführung bei der Anzeige; er ändert keine lokalen Browser-Spielstände.
 - **Nicht als erledigt behandeln:** Die vom Nutzer gemeldeten 13 konkreten Falschzuordnungen sind ohne das Originalbackup bzw. eine Liste mit Soll-/Ist-Fahrzeugnamen und Orten noch nicht einzeln verifiziert. Ein korrekter Katalogwert ist Voraussetzung, damit der Merge-Fix die Anzeige korrigiert.
 - **Abnahme offen:** Auf Netlify/ChatGPT Sites ausliefern, die betroffenen 13 Einträge mit Soll-/Ist-Zuordnung vergleichen und prüfen, dass Foto, Notizen, Entdeckt/Besitz nach Refresh und Spielstandwechsel erhalten bleiben. Deployment ist nicht durch einen Git-Commit belegt.
+
+
+### 2026-12-11: Standout group research
+All 13 previously unassigned catalog vehicles now have named group matches from GTA6Sec; DriveShaft entries also cross-checked with AlcastHQ. Source URLs recorded per item. Backup sourceId mismatches and browser migration remain separate; live Sites deployment not verified.
