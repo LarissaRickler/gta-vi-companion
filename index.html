@@ -116,7 +116,16 @@ function allCollectionItems(){
   const normalized={...mine,cat:visibleCategory(mine)};
   const k=key(normalized);
   const old=unique.get(k);
-  if(old)unique.set(k,{...old,...normalized,risk:old.loss_category?old.risk:(normalized.risk||old.risk),loss_category:old.loss_category||normalized.loss_category,loss_label:old.loss_label||normalized.loss_label,loss_detail:old.loss_detail||normalized.loss_detail,loss_confidence:old.loss_confidence||normalized.loss_confidence,loss_sources:old.loss_sources||normalized.loss_sources,sourceId:normalized.sourceId||old.id,fromCatalog:true});
+  if(old){
+   // Legacy progress entries may contain stale location/group/category metadata.
+   // Preserve the player's status, notes and photos, but prefer catalog facts
+   // when known. This makes catalog corrections visible without clearing saves.
+   const merged={...old,...normalized,risk:old.loss_category?old.risk:(normalized.risk||old.risk),loss_category:old.loss_category||normalized.loss_category,loss_label:old.loss_label||normalized.loss_label,loss_detail:old.loss_detail||normalized.loss_detail,loss_confidence:old.loss_confidence||normalized.loss_confidence,loss_sources:old.loss_sources||normalized.loss_sources,sourceId:normalized.sourceId||old.id,fromCatalog:true};
+   for(const field of ["location","standout_group","vehicle_collection","group_verified","cls","maker","base_vehicle","obtain_method","source_kind"]){
+    if(old[field]!==undefined&&old[field]!==null&&old[field]!=="")merged[field]=old[field];
+   }
+   unique.set(k,merged);
+  }
   else unique.set(k,{...normalized,fromCatalog:false});
  }
  return [...unique.values()];
